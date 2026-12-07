@@ -43,7 +43,7 @@ The Django login endpoints allow **100 requests per minute per visitor**.
 
 To stop abuse before it reaches the server, add the same limit at the edge. Go to **Security → WAF → Rate limiting rules → Create rule**:
 
-- If the URI path contains `/api/user/login/`, `/api/user/app-login/` or `/api/user/pre-login-check/`
+- If the URI path contains `/user/login/`, `/user/app-login/` or `/user/pre-login-check/` (this covers `/api/`, `/api/v1/` and the portal's `/backend/` paths)
 - Counted by IP, **100 requests per 1 minute**
 - Action: **Block** for 1 minute (or Managed Challenge)
 
