@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0c16" />
+  <title>You're offline · CSAPSUITE</title>
+  <link rel="icon" href="/icons/icon-192.png" />
+  <style>
+    *{box-sizing:border-box;margin:0}
+    html,body{height:100%}
+    body{font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5f3fa;
+      background:radial-gradient(50rem 28rem at 50% 115%,rgba(125,42,232,.35),transparent 60%),radial-gradient(40rem 20rem at 10% -10%,rgba(139,61,255,.18),transparent 60%),#0f0c16;
+      display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+    main{max-width:360px}
+    .logo{width:64px;height:64px;border-radius:18px;box-shadow:0 12px 40px rgba(125,42,232,.45);margin:0 auto 22px;display:block}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#fdba74;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.25)}
+    .dot{width:6px;height:6px;border-radius:50%;background:#fb923c;animation:p 1.6s ease-in-out infinite}
+    @keyframes p{50%{opacity:.3}}
+    h1{font-size:22px;margin:14px 0 6px;letter-spacing:-.01em}
+    p{font-size:14px;line-height:1.5;color:#9a93ab}
+    button{margin-top:22px;height:44px;padding:0 24px;border:0;border-radius:999px;font:600 14px inherit;font-family:inherit;color:#fff;cursor:pointer;
+      background:linear-gradient(90deg,#7d2ae8,#a855f7);box-shadow:0 10px 30px rgba(125,42,232,.35)}
+    button:active{transform:scale(.98)}
+    small{display:block;margin-top:14px;font-size:11px;color:#6f6880}
+  </style>
+</head>
+<body>
+  <main>
+    <img class="logo" src="/icons/icon-192.png" alt="CSAPSUITE" />
+    <span class="pill"><span class="dot"></span> Offline</span>
+    <h1>No internet connection</h1>
+    <p>CSAPSUITE needs a connection to load your attendance, leave and salary. Check your Wi-Fi or mobile data and try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+    <small>This page reloads automatically when you're back online.</small>
+  </main>
+  <script>addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>

@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CSAP Suite — Employee Portal
 
-## Getting Started
+The web version of the CSAP ERP employee app. Built with Next.js 16 (App Router), TypeScript, Tailwind v4, shadcn/ui (Base UI), Motion and TanStack Query. It uses the same `/api/v1/` endpoints as the mobile app, so the Django backend needs no changes.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # set CSAP_API_ORIGIN (staging by default)
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Sign in with an **employee** username and password (`user/app-login/`). Company admin accounts are turned away, because they use the administrator website.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it talks to Django
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- The backend sends no CORS headers, so the browser calls `/backend/...` on this server. `next.config.ts` rewrites those calls to `CSAP_API_ORIGIN`, keeping the trailing slash because Django 301s URLs without it.
+- Auth uses the opaque DB token from `app-login`. It is kept in the `csap_token` cookie and sent as `Authorization: Token …`. A 401, or a 403 "not authorized", logs the user out. The backend expires tokens after 24 hours of inactivity.
+- Business errors come back as HTTP 200 with `{status:false, reason}`. `src/lib/api/client.ts` turns them into thrown `ApiError`s.
+- Feature flags (`employee_config` from login, refreshed from `manager/app/app-config/`) show or hide punch, delete-punch, leave, cancel, advance and remote-work actions.
 
-## Learn More
+## Layout
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Path | What |
+|---|---|
+| `src/app/(app)/*` | Authenticated pages: dashboard, attendance, leave, salary (+ payslip), requests, holidays, notifications, profile (+ security), privacy |
+| `src/app/login` | Sign-in page |
+| `src/proxy.ts` | Route guard (redirects based on the token cookie) |
+| `src/lib/api/` | HTTP client, types, React Query hooks, PDF download |
+| `src/components/` | Layout shell (sidebar / bottom nav / top bar), feature views, request dialogs, shared UI |
