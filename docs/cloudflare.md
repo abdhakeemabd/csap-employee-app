@@ -39,7 +39,7 @@ Don't use "Cache Everything" on pages or the API, because responses contain pers
 The Django login endpoints allow **100 requests per minute per visitor**.
 
 - The limit is set in `user/throttling.py` and can be changed with `LOGIN_THROTTLE_RATE`, e.g. `LOGIN_THROTTLE_RATE=200/min`.
-- The visitor is identified by `CF-Connecting-IP`, so employees sharing the portal server or an office NAT are counted separately as long as Cloudflare sees different IPs.
+- The visitor is identified by `CF-Connecting-IP`, not the portal server's address, so employees aren't all counted as one. People behind one office network (same public IP) do share a count; 100/min leaves plenty of room for that.
 
 To stop abuse before it reaches the server, add the same limit at the edge. Go to **Security → WAF → Rate limiting rules → Create rule**:
 
