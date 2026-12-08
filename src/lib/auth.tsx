@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import Cookies from "js-cookie";
 import { get, post, setActiveBranch, setUnauthorizedHandler, TOKEN_COOKIE } from "@/lib/api/client";
-import type { AppSession, Role } from "@/lib/api/types";
+import type { AppSession, BranchRef, Role } from "@/lib/api/types";
 import { homeFor } from "@/lib/roles";
 import { currentPath, loginUrl } from "@/lib/redirect";
 
 const SESSION_KEY = "csap_session";
+/** The employee view's branch is the home branch; kept so the manager view can offer it by name. */
+const HOME_KEY = "csap_home_branch";
 
 type AuthCtx = {
   session: AppSession | null;
@@ -19,8 +21,28 @@ type AuthCtx = {
   /** `reason` is shown on the login page (e.g. "password" after a password change). */
   logout: (reason?: "password") => Promise<void>;
   /** Branch managers: move between the employee and manager views (and between assigned branches). */
+  /**
+   * Branch managers: move between the employee and manager views. `branchId` must be one of the
+   * assigned branches; leave it out to manage the home branch (the ERP rejects unassigned ids).
+   */
   switchRole: (role: Exclude<Role, "COMPANY">, branchId?: number) => Promise<void>;
+  /** Branches a manager can switch to: assigned ones plus the home branch (`switchId` null = no branch_id). */
+  managedBranches: ManagedBranch[];
 };
+
+export type ManagedBranch = BranchRef & { switchId: number | null };
+
+function rememberHome(s: AppSession) {
+  if (s.active_role === "EMPLOYEE" && s.active_branch) localStorage.setItem(HOME_KEY, JSON.stringify(s.active_branch));
+}
+function readHome(): BranchRef | null {
+  try {
+    const raw = localStorage.getItem(HOME_KEY);
+    return raw ? (JSON.parse(raw) as BranchRef) : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Manager calls must name the branch; other roles send no branch header. */
 function applyBranch(s: AppSession | null) {
@@ -51,6 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clear = useCallback(() => {
     Cookies.remove(TOKEN_COOKIE, { path: "/" });
     localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(HOME_KEY);
     setActiveBranch(null);
     setSession(null);
     qc.clear();
@@ -81,6 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     Cookies.set(TOKEN_COOKIE, s.token, { path: "/", sameSite: "lax", expires: 30, secure: location.protocol === "https:" });
     localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    rememberHome(s);
     qc.clear();
     applyBranch(s);
     setSession(s);
@@ -91,6 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const next = await post<AppSession>("/user/switch-account/", { target_role: role, ...(branchId ? { branch_id: branchId } : {}) });
     // The ERP keeps the same token; keep the cookie as is and swap the stored session.
     localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    rememberHome(next);
     qc.clear();
     applyBranch(next);
     setSession(next);
@@ -105,9 +130,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setTimeout(() => { leaving.current = false; }, 1500);
   }, [clear, router]);
 
+  const managedBranches = useMemo<ManagedBranch[]>(() => {
+    if (!session?.can_switch_account) return [];
+    const assigned: ManagedBranch[] = (session.assigned_branches ?? []).map((b) => ({ ...b, switchId: b.id }));
+    const home = session.active_role === "EMPLOYEE" ? session.active_branch : readHome();
+    if (home && !assigned.some((b) => b.id === home.id)) assigned.unshift({ ...home, is_home_branch: true, switchId: null });
+    return assigned;
+  }, [session]);
+
   const value = useMemo<AuthCtx>(
-    () => ({ session, employeeId: session?.session_data.employee_id ?? null, ready, login, logout, switchRole }),
-    [session, ready, login, logout, switchRole],
+    () => ({ session, employeeId: session?.session_data.employee_id ?? null, ready, login, logout, switchRole, managedBranches }),
+    [session, ready, login, logout, switchRole, managedBranches],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

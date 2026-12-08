@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   Bell, Building2, Camera, ChevronRight, ClipboardList, Loader2, LogOut, Mail, MapPin, Phone, ShieldCheck,
@@ -133,6 +133,7 @@ export function ProfileView() {
             <MenuItem href="/requests" icon={ClipboardList} title="My Requests" subtitle="Attendance, remote & advance requests" />
             <InstallAppItem />
           </MenuGroup>
+          {session?.can_switch_account && <ManagerSwitchItem />}
           <MenuGroup title="Support">
             <MenuItem href="/privacy" icon={ShieldQuestion} title="Privacy Policy" subtitle="How we handle your data" />
           </MenuGroup>
@@ -144,6 +145,44 @@ export function ProfileView() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Shown to employees who are also branch managers. */
+function ManagerSwitchItem() {
+  const { switchRole, managedBranches } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const home = managedBranches.find((b) => b.is_home_branch) ?? managedBranches[0];
+  return (
+    <MenuGroup title="Branch manager">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await switchRole("BRANCH", home?.switchId ?? undefined);
+            toast.success(`Managing ${home?.name ?? "your branch"}.`);
+          } catch (e) {
+            toast.error(errorMessage(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
+        className="group flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-white/[0.03] disabled:cursor-wait"
+      >
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/20 text-violet-200">
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <Briefcase className="size-4" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Switch to manager view</span>
+          <span className="block truncate text-[11px] text-muted-foreground">
+            {managedBranches.length > 1 ? `Approvals & team for ${managedBranches.length} branches` : `Approvals & team for ${home?.name ?? "your branch"}`}
+          </span>
+        </span>
+        <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+      </button>
+    </MenuGroup>
   );
 }
 

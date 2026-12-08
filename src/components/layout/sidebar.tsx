@@ -10,6 +10,7 @@ import { Logo } from "@/components/shared/logo";
 import { useAuth } from "@/lib/auth";
 import { homeFor, ROLE_LABEL } from "@/lib/roles";
 import { LogoutDialog } from "@/components/shared/logout-dialog";
+import { SidebarRoleSwitcher } from "./role-switcher";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -20,6 +21,7 @@ export function Sidebar() {
       <Link href={homeFor(session)} className="mb-6 flex h-10 items-center px-2">
         <Logo subtitle={role === "EMPLOYEE" ? "Employee Portal" : ROLE_LABEL[role]} />
       </Link>
+      <SidebarRoleSwitcher />
       <p className="mb-1.5 px-3 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground/70 uppercase">Menu</p>
       <nav className="flex flex-1 flex-col gap-0.5" aria-label="Primary">
         {navFor(role).map((item) => {
