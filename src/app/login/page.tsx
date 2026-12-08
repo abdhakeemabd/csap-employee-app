@@ -23,7 +23,7 @@ export default function LoginPage() {
               <LoginForm />
             </Suspense>
           </div>
-          <p className="mt-8 text-center text-xs text-white/35">© {new Date().getFullYear()} CSAPSUITE · CodeSap</p>
+          <p className="mt-8 text-center text-xs text-white/35">© {new Date().getFullYear()} CSAPSUITE · Codesap</p>
         </div>
       </div>
     </div>

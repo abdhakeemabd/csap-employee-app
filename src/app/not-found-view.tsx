@@ -122,7 +122,7 @@ export function NotFoundView() {
       </section>
 
       <footer className="relative z-10 pb-5 text-center text-[11px] text-muted-foreground/70">
-        © {new Date().getFullYear()} CSAPSUITE · CodeSap
+        © {new Date().getFullYear()} CSAPSUITE · Codesap
       </footer>
     </main>
   );
