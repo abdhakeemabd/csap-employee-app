@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   // Django routes end with "/": keep the slash when proxying /backend/* calls.
   skipTrailingSlashRedirect: true,
   poweredByHeader: false,
+  // The dev badge defaults to bottom-left, on top of the sidebar's Log out button.
+  devIndicators: { position: "bottom-right" },
   async headers() {
     const security = [
       { key: "X-Content-Type-Options", value: "nosniff" },

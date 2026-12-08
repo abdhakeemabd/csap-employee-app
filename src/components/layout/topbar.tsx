@@ -25,7 +25,7 @@ export function Topbar() {
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-white/[0.05] bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-      <div className="mx-auto flex h-14 w-full max-w-[1180px] items-center gap-3 px-4 sm:px-6 lg:h-16 lg:px-8">
+      <div className="mx-auto flex h-14 w-full max-w-[1180px] items-center gap-3 px-4 sm:px-6 lg:h-16 lg:px-8 2xl:max-w-[1480px] 2xl:px-10">
         <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5 lg:hidden">
           <Logo compact />
           <span className="min-w-0 leading-tight">

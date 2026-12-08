@@ -12,7 +12,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar />
           <OfflineBanner />
-          <main className="mx-auto w-full max-w-[1180px] min-w-0 flex-1 px-4 pt-4 pb-28 sm:px-6 lg:px-8 lg:pt-6 lg:pb-10">
+          <main className="mx-auto w-full max-w-[1180px] min-w-0 flex-1 px-4 pt-4 pb-28 sm:px-6 lg:px-8 lg:pt-6 lg:pb-10 2xl:max-w-[1480px] 2xl:px-10">
             {children}
           </main>
         </div>
