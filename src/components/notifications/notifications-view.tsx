@@ -5,7 +5,8 @@ import { motion } from "motion/react";
 import { BellRing, CalendarDays, CheckCheck, ChevronRight, Clock3, Loader2, Trash2, WalletCards, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { useMarkRead, useNotifications } from "@/lib/api/hooks";
-import type { NotificationItem } from "@/lib/api/types";
+import type { NotificationItem, Role } from "@/lib/api/types";
+import { useAuth } from "@/lib/auth";
 import { EmptyState, ErrorState, PageHeader } from "@/components/shared/page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,8 +14,19 @@ import { errorMessage } from "@/lib/api/client";
 import { fromNow } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export function route(n: NotificationItem) {
+/** Where a notification opens; managers and admins act on requests from their Approvals screen. */
+export function route(n: NotificationItem, role: Role = "EMPLOYEE") {
   const t = `${n.notification_type} ${n.screen} ${n.module ?? ""}`.toUpperCase();
+  if (role !== "EMPLOYEE") {
+    const base = role === "BRANCH" ? "/manager" : "/admin";
+    if (t.includes("LEAVE")) return `${base}/approvals?tab=leave`;
+    if (t.includes("REMOTE")) return `${base}/approvals?tab=remote`;
+    if (t.includes("LOG_DELETE")) return `${base}/approvals?tab=delete_punch`;
+    if (t.includes("PUNCH")) return `${base}/approvals?tab=attendance`;
+    if (role === "COMPANY" && t.includes("ADVANCE")) return "/admin/approvals?tab=advance";
+    if (t.includes("TIME") || t.includes("ATTENDANCE")) return `${base}/attendance`;
+    return null;
+  }
   if (t.includes("LEAVE")) return "/leave";
   if (t.includes("SALARY") || t.includes("PAYSLIP") || t.includes("PAYROLL")) return "/salary";
   if (t.includes("REMOTE") || t.includes("LOG_DELETE") || t.includes("PUNCH")) return "/requests";
@@ -42,6 +54,7 @@ export function toneFor(status: string) {
 export function NotificationsView() {
   const router = useRouter();
   const q = useNotifications();
+  const role = useAuth().session?.active_role ?? "EMPLOYEE";
   const mark = useMarkRead();
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   const unread = q.data?.pages[0]?.unread_count ?? 0;
@@ -73,7 +86,7 @@ export function NotificationsView() {
       <div className="divide-y divide-white/[0.05] overflow-hidden rounded-2xl border border-white/[0.06] bg-card/60">
         {items.map((n, i) => {
           const Icon = iconFor(n);
-          const href = route(n);
+          const href = route(n, role);
           return (
             <motion.button
               key={n.id}

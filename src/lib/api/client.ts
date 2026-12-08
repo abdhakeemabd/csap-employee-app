@@ -14,9 +14,19 @@ export class ApiError extends Error {
 
 const http = axios.create({ baseURL: API_BASE, timeout: 30_000 });
 
+/**
+ * Branch the manager view is acting for. The ERP reads it from X-Active-Branch-Id
+ * (Project.utils.get_branch) and checks it against the manager's assigned branches.
+ */
+let activeBranchId: number | null = null;
+export function setActiveBranch(id: number | null) {
+  activeBranchId = id;
+}
+
 http.interceptors.request.use((config) => {
   const token = Cookies.get(TOKEN_COOKIE);
   if (token) config.headers.set("Authorization", `Token ${token}`);
+  if (activeBranchId != null) config.headers.set("X-Active-Branch-Id", String(activeBranchId));
   return config;
 });
 
@@ -25,7 +35,7 @@ export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
 }
 
-type Body = Record<string, unknown> & { status?: boolean; success?: boolean; reason?: string; message?: string; detail?: string };
+type Body = Record<string, unknown> & { status?: boolean; success?: boolean; reason?: string; message?: string; detail?: string; logout?: boolean };
 
 function messageOf(body: Body | undefined, fallback: string) {
   if (!body || typeof body !== "object") return fallback;
@@ -42,6 +52,8 @@ export async function api<T>(config: AxiosRequestConfig): Promise<T> {
     const body = res.data;
     if (typeof body === "string") throw new ApiError("Unexpected response from server", res.status);
     if (body && (body.status === false || body.success === false)) {
+      // The ERP sets `logout: true` when the session can no longer be used (e.g. the branch lost its admin).
+      if (body.logout === true && Cookies.get(TOKEN_COOKIE)) onUnauthorized?.();
       throw new ApiError(messageOf(body, "Request failed"), res.status, body);
     }
     return body as T;

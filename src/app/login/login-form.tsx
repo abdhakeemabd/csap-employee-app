@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { canOpen, homeFor } from "@/lib/roles";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,8 +29,9 @@ export function LoginForm() {
     setBusy(true);
     setError(null);
     try {
-      await login(username, password);
-      router.replace(safeNext(params.get("next")) ?? "/dashboard");
+      const s = await login(username, password);
+      const next = safeNext(params.get("next"));
+      router.replace(next && canOpen(s, next) ? next : homeFor(s));
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

@@ -13,15 +13,45 @@ export type EmployeeConfig = {
   remote_work_request: boolean;
 };
 
+/** Backend user types. BRANCH = branch manager view, COMPANY = company admin. */
+export type Role = "EMPLOYEE" | "BRANCH" | "COMPANY";
+
+/** Branch-manager feature flags (manager_config), gated per role in the ERP. */
+export type ManagerConfig = {
+  attendance_requests: boolean;
+  punch_requests: boolean;
+  delete_punch_requests: boolean;
+  attendance_approve: boolean;
+  leave_requests: boolean;
+  leave_cancel: boolean;
+  leave_approve: boolean;
+  advance_salary_request: boolean;
+  remote_work_request: boolean;
+};
+
+export type CompanyDetails = {
+  company_id: string | null;
+  company_name: string;
+  legal_name: string | null;
+  primary_contact: string | null;
+  mobile: string | null;
+  email: string | null;
+};
+
+/** Returned by /user/app-login/ and /user/switch-account/ (build_app_session_data). */
 export type AppSession = {
   token: string;
-  user_type: "EMPLOYEE" | "COMPANY" | "BRANCH";
-  active_role: "EMPLOYEE" | "BRANCH" | "COMPANY";
+  user_type: Role;
+  active_role: Role;
   active_branch: BranchRef | null;
   wage_type: string | null;
   can_switch_account: boolean;
+  available_roles?: Role[];
+  assigned_branches?: BranchRef[];
   employee_config: EmployeeConfig | null;
+  manager_config?: ManagerConfig | null;
   config_error: string | null;
+  company_details?: CompanyDetails | null;
   session_data: {
     user_id: number;
     username: string;

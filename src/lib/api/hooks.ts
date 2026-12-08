@@ -26,8 +26,16 @@ export const qk = {
 export const useHome = () =>
   useQuery({ queryKey: qk.home, queryFn: () => get<T.HomeResp>("/employee/home/"), refetchInterval: 60_000 });
 
-export const useProfile = () =>
-  useQuery({ queryKey: qk.profile, queryFn: () => get<{ data: T.MyProfile }>("/employee/my-profile/").then((r) => r.data), staleTime: 5 * 60_000 });
+/** Employee profile; company admins have none, so it is skipped for them. */
+export function useProfile() {
+  const { employeeId } = useAuth();
+  return useQuery({
+    queryKey: qk.profile,
+    queryFn: () => get<{ data: T.MyProfile }>("/employee/my-profile/").then((r) => r.data),
+    staleTime: 5 * 60_000,
+    enabled: employeeId != null,
+  });
+}
 
 export const useAppConfig = () =>
   useQuery({
@@ -269,19 +277,30 @@ export function useRequestAdvance() {
 }
 
 /* ---------------- notifications & sessions ---------------- */
-export const useNotifications = () =>
-  useInfiniteQuery({
-    queryKey: qk.notifications,
+/** The ERP scopes notifications by mode: EMPLOYEE, BRANCH (uses X-Active-Branch-Id), or none for company admins. */
+function useNotifMode() {
+  const { session } = useAuth();
+  const role = session?.active_role ?? "EMPLOYEE";
+  const mode = role === "COMPANY" ? undefined : role;
+  return { mode, key: [...qk.notifications, role, session?.active_branch?.id ?? 0] as const };
+}
+
+export function useNotifications() {
+  const { mode, key } = useNotifMode();
+  return useInfiniteQuery({
+    queryKey: key,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => get<T.NotificationsResp>("/user/notifications/", { mode: "EMPLOYEE", page: pageParam }),
+    queryFn: ({ pageParam }) => get<T.NotificationsResp>("/user/notifications/", { mode, page: pageParam }),
     getNextPageParam: (last) => (last.has_next ? last.number + 1 : undefined),
     refetchInterval: 90_000,
   });
+}
 
 export function useMarkRead() {
   const qc = useQueryClient();
+  const { mode } = useNotifMode();
   return useMutation({
-    mutationFn: (id?: number) => post<{ message: string }>("/user/notifications/", id ? { id, mode: "EMPLOYEE" } : { mode: "EMPLOYEE" }),
+    mutationFn: (id?: number) => post<{ message: string }>("/user/notifications/", { ...(id ? { id } : {}), ...(mode ? { mode } : {}) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications }),
   });
 }

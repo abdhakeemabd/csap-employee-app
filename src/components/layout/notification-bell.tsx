@@ -8,6 +8,7 @@ import { Bell, BellOff, CheckCheck, ChevronRight, Loader2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarkRead, useNotifications } from "@/lib/api/hooks";
+import { useAuth } from "@/lib/auth";
 import { iconFor, route, toneFor } from "@/components/notifications/notifications-view";
 import { fromNow } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ function Badge({ unread }: { unread: number }) {
 export function NotificationBell() {
   const router = useRouter();
   const q = useNotifications();
+  const role = useAuth().session?.active_role ?? "EMPLOYEE";
   const mark = useMarkRead();
   const [open, setOpen] = useState(false);
   const unread = q.data?.pages[0]?.unread_count ?? 0;
@@ -85,7 +87,7 @@ export function NotificationBell() {
             )}
             {items.map((n) => {
               const Icon = iconFor(n);
-              const href = route(n);
+              const href = route(n, role);
               return (
                 <button
                   key={n.id}

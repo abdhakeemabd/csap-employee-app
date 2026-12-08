@@ -4,24 +4,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import { LogOut } from "lucide-react";
-import { NAV, isActive } from "./nav";
+import { isActive, navFor } from "./nav";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/shared/logo";
 import { useAuth } from "@/lib/auth";
+import { homeFor, ROLE_LABEL } from "@/lib/roles";
 import { LogoutDialog } from "@/components/shared/logout-dialog";
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { logout } = useAuth();
+  const { session, logout } = useAuth();
+  const role = session?.active_role ?? "EMPLOYEE";
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar/80 px-3 py-4 backdrop-blur-xl lg:flex">
-      <Link href="/dashboard" className="mb-6 flex h-10 items-center px-2">
-        <Logo />
+      <Link href={homeFor(session)} className="mb-6 flex h-10 items-center px-2">
+        <Logo subtitle={role === "EMPLOYEE" ? "Employee Portal" : ROLE_LABEL[role]} />
       </Link>
       <p className="mb-1.5 px-3 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground/70 uppercase">Menu</p>
       <nav className="flex flex-1 flex-col gap-0.5" aria-label="Primary">
-        {NAV.map((item) => {
-          const active = isActive(pathname, item.href);
+        {navFor(role).map((item) => {
+          const active = isActive(pathname, item);
           const Icon = item.icon;
           return (
             <Link
