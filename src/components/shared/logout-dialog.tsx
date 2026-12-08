@@ -3,7 +3,14 @@
 import { LogOut } from "lucide-react";
 import { ConfirmDialog } from "./confirm-dialog";
 
-export function LogoutDialog({ children, onConfirm }: { children: React.ReactNode; onConfirm: () => unknown }) {
+type Props = {
+  children?: React.ReactNode;
+  onConfirm: () => unknown;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
+
+export function LogoutDialog({ children, onConfirm, open, onOpenChange }: Props) {
   return (
     <ConfirmDialog
       title="Are you sure?"
@@ -12,6 +19,8 @@ export function LogoutDialog({ children, onConfirm }: { children: React.ReactNod
       destructive
       icon={<LogOut />}
       onConfirm={onConfirm}
+      open={open}
+      onOpenChange={onOpenChange}
     >
       {children}
     </ConfirmDialog>

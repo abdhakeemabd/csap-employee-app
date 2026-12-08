@@ -6,6 +6,7 @@ import { Ban, Check, ExternalLink, FileUp, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { LeaveListItem } from "@/lib/api/types";
 import { Modal } from "@/components/shared/modal";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { StatusPill } from "@/components/shared/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,8 +32,10 @@ export function LeaveDetail({ item, onClose }: { item: LeaveListItem | null; onC
   const fileRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [reason, setReason] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
   function close() {
+    setConfirming(false);
     setCancelMode(false);
     setPicked([]);
     setReason("");
@@ -151,18 +154,7 @@ export function LeaveDetail({ item, onClose }: { item: LeaveListItem | null; onC
                   <Button
                     className="h-10 rounded-xl bg-destructive text-white hover:bg-destructive/85"
                     disabled={!picked.length || cancel.isPending || !!detail.data?.pending_cancel_request}
-                    onClick={() =>
-                      cancel.mutate(
-                        { leave_application_id: item.id, cancel_dates: picked, reason: reason.trim() },
-                        {
-                          onSuccess: (r) => {
-                            toast.success(r.message ?? "Done.");
-                            close();
-                          },
-                          onError: (err) => toast.error(errorMessage(err)),
-                        },
-                      )
-                    }
+                    onClick={() => setConfirming(true)}
                   >
                     {cancel.isPending && <Loader2 className="animate-spin" />} Cancel {picked.length || ""} day{picked.length === 1 ? "" : "s"}
                   </Button>
@@ -170,6 +162,33 @@ export function LeaveDetail({ item, onClose }: { item: LeaveListItem | null; onC
               </motion.div>
             )}
           </AnimatePresence>
+
+          <ConfirmDialog
+            open={confirming}
+            onOpenChange={setConfirming}
+            title={`Cancel ${picked.length} day${picked.length === 1 ? "" : "s"} of leave?`}
+            description={
+              <>
+                {[...picked].sort().map((d) => fmtDate(d, "dd MMM")).join(", ")}
+                <br />
+                {item.status === "APPROVED" ? "This sends a cancellation request to your admin." : "These days will be cancelled right away."}
+              </>
+            }
+            confirmLabel="Yes, cancel"
+            cancelLabel="Keep leave"
+            destructive
+            icon={<Ban />}
+            onConfirm={async () => {
+              try {
+                const r = await cancel.mutateAsync({ leave_application_id: item.id, cancel_dates: picked, reason: reason.trim() });
+                toast.success(r.message ?? "Done.");
+                close();
+              } catch (err) {
+                toast.error(errorMessage(err));
+                throw err;
+              }
+            }}
+          />
         </div>
       )}
     </Modal>

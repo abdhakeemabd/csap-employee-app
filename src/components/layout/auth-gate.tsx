@@ -6,7 +6,7 @@ import Cookies from "js-cookie";
 import { useAuth } from "@/lib/auth";
 import { TOKEN_COOKIE } from "@/lib/api/client";
 import { currentPath, loginUrl } from "@/lib/redirect";
-import { Logo } from "@/components/shared/logo";
+import { Splash } from "@/components/shared/splash";
 
 /** Client-side guard: waits for the stored session, bounces to /login without one. */
 export function AuthGate({ children }: { children: React.ReactNode }) {
@@ -21,11 +21,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, [ready, session, router]);
 
   if (!ready || !session) {
-    return (
-      <div className="grid min-h-dvh place-items-center">
-        <div className="animate-pulse"><Logo /></div>
-      </div>
-    );
+    return <Splash />;
   }
   return <>{children}</>;
 }

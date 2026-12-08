@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { ErrorState, PageHeader, Surface } from "@/components/shared/page";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { LogoutDialog } from "@/components/shared/logout-dialog";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { InstallAppItem } from "@/components/layout/pwa-banners";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Stagger, StaggerItem } from "@/components/motion";
@@ -81,13 +82,24 @@ export function ProfileView() {
             <p className="text-xs text-white/70 sm:text-[13px]">{[p?.job_title, p?.company_name].filter(Boolean).join(" · ")}</p>
           </div>
           {p?.profile_picture && (
-            <button
-              type="button"
-              onClick={() => avatar.mutate(null, { onSuccess: () => toast.success("Profile picture removed."), onError: (err) => toast.error(errorMessage(err)) })}
-              className="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-medium backdrop-blur hover:bg-white/25"
+            <ConfirmDialog
+              title="Remove profile photo?"
+              description="Your photo will be replaced with your initials. You can upload a new one any time."
+              confirmLabel="Remove"
+              destructive
+              icon={<Trash2 />}
+              triggerClassName="w-auto shrink-0"
+              onConfirm={() =>
+                avatar.mutateAsync(null).then(
+                  () => { toast.success("Profile picture removed."); },
+                  (err) => { toast.error(errorMessage(err)); throw err; },
+                )
+              }
             >
-              <Trash2 className="size-3.5" /> Remove photo
-            </button>
+              <span className="flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-medium backdrop-blur hover:bg-white/25">
+                <Trash2 className="size-3.5" /> Remove photo
+              </span>
+            </ConfirmDialog>
           )}
         </div>
       </motion.div>
@@ -99,11 +111,13 @@ export function ProfileView() {
             {q.isLoading && <div className="space-y-2 p-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-11 rounded-xl" />)}</div>}
             <Stagger className="grid sm:grid-cols-2">
               {personal.map((f) => (
-                <StaggerItem key={f.label} className="flex items-center gap-3 rounded-xl px-3 py-2.5">
+                <StaggerItem key={f.label} className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-2.5">
                   <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary/15 text-violet-300"><f.icon className="size-3.5" /></span>
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block text-xs text-muted-foreground">{f.label}</span>
-                    <span className={cn("block truncate text-[13px] font-medium", f.label !== "Email" && "capitalize")}>{f.value ? (f.label === "Email" ? f.value : f.value.toLowerCase()) : "—"}</span>
+                    <span className={cn("block text-[13px] leading-snug font-medium [overflow-wrap:anywhere]", f.label !== "Email" && "capitalize")}>
+                      {f.value ? (f.label === "Email" ? f.value : f.value.replace(/_+/g, " ").trim().toLowerCase()) : "—"}
+                    </span>
                   </span>
                 </StaggerItem>
               ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { NotificationBell } from "./notification-bell";
@@ -12,12 +13,14 @@ import { useAuth } from "@/lib/auth";
 import { useProfile } from "@/lib/api/hooks";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { Logo } from "@/components/shared/logo";
+import { LogoutDialog } from "@/components/shared/logout-dialog";
 import { greeting } from "@/lib/format";
 
 export function Topbar() {
   const { session, logout } = useAuth();
   const router = useRouter();
   const { data: profile } = useProfile();
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const name = profile?.full_name ?? session?.session_data.employee_name ?? session?.session_data.name;
 
   return (
@@ -55,9 +58,10 @@ export function Topbar() {
               <DropdownMenuItem onClick={() => router.push("/profile")}><UserRound /> My profile</DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/profile/security")}><ShieldCheck /> Security</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={() => logout()}><LogOut /> Log out</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onClick={() => setConfirmLogout(true)}><LogOut /> Log out</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <LogoutDialog open={confirmLogout} onOpenChange={setConfirmLogout} onConfirm={() => logout()} />
         </div>
       </div>
     </header>

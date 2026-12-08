@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarClock, Loader2, Wifi } from "lucide-react";
+import { CalendarClock, Loader2, Trash2, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Modal, FormField, inputCls } from "@/components/shared/modal";
 import { ChoiceSelect } from "@/components/shared/choice-select";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { DateField, TimeField } from "@/components/shared/pickers";
 import { Segmented } from "@/components/shared/segmented";
 import {
@@ -77,7 +78,7 @@ function PunchRequestForm({ open, onOpenChange, defaultDate }: DialogProps & { d
   const m = useSinglePunchRequest();
   const [date, setDate] = useState(defaultDate ?? today());
   const [time, setTime] = useState(() => format(new Date(), "HH:mm"));
-  const [category, setCategory] = useState("MISSING_SWIPE");
+  const [category, setCategory] = useState("");
   const [note, setNote] = useState("");
   const [remote, setRemote] = useState(false);
 
@@ -89,6 +90,7 @@ function PunchRequestForm({ open, onOpenChange, defaultDate }: DialogProps & { d
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
+          if (!category) return toast.error("Select a category.");
           if (!date || !time) return toast.error("Choose a date and time.");
           m.mutate(
             { date, punch_time: time, category, note: note.trim(), is_remote: remote },
@@ -104,7 +106,7 @@ function PunchRequestForm({ open, onOpenChange, defaultDate }: DialogProps & { d
         }}
       >
         <FormField label="Category" required>
-          <ChoiceSelect value={category} onChange={setCategory} options={options} />
+          <ChoiceSelect value={category} onChange={setCategory} options={options} placeholder="Select category" />
         </FormField>
         <div className="grid grid-cols-2 gap-3">
           <FormField label="Date" required>
@@ -142,7 +144,7 @@ function AttendanceRequestForm({ open, onOpenChange, date: initialDate }: Dialog
   const [date, setDate] = useState(initialDate ?? today());
   const [clockIn, setClockIn] = useState("09:00");
   const [clockOut, setClockOut] = useState("18:00");
-  const [category, setCategory] = useState("MISSING_SWIPE");
+  const [category, setCategory] = useState("");
   const [note, setNote] = useState("");
   const [remote, setRemote] = useState(false);
 
@@ -154,6 +156,7 @@ function AttendanceRequestForm({ open, onOpenChange, date: initialDate }: Dialog
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
+          if (!category) return toast.error("Select a category.");
           if (!clockIn && !clockOut) return toast.error("Enter at least one time.");
           m.mutate(
             { date, clock_in: clockIn || undefined, clock_out: clockOut || undefined, category, note: note.trim(), is_remote: remote },
@@ -179,7 +182,7 @@ function AttendanceRequestForm({ open, onOpenChange, date: initialDate }: Dialog
           </FormField>
         </div>
         <FormField label="Category" required>
-          <ChoiceSelect value={category} onChange={setCategory} options={options} />
+          <ChoiceSelect value={category} onChange={setCategory} options={options} placeholder="Select category" />
         </FormField>
         <FormField label="Reason">
           <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a short reason" className="min-h-20 rounded-xl border-white/10 bg-background/60 px-3 py-2.5 text-sm" />
@@ -201,37 +204,51 @@ export function DeletePunchDialog(props: DialogProps & { punchIso: string | null
   );
 }
 
-function DeletePunchForm({ open, onOpenChange, punchIso }: DialogProps & { punchIso: string | null; label?: string }) {
+function DeletePunchForm({ open, onOpenChange, punchIso, label }: DialogProps & { punchIso: string | null; label?: string }) {
   const { employeeId } = useAuth();
   const meta = useDeleteMeta(open ? employeeId : null);
   const m = useDeletePunchRequest();
-  const [category, setCategory] = useState("WRONG_PUNCH");
+  const [category, setCategory] = useState("");
   const [note, setNote] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const options = meta.data?.category_choices?.length ? meta.data.category_choices : FALLBACK_DEL;
+  const punchLabel = label ?? (punchIso ? fmtTime(punchIso) : "this");
 
   return (
     <>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Delete this punch?"
+        description={<>A request to remove the <b className="text-foreground">{punchLabel}</b> punch will be sent to your admin for approval.</>}
+        confirmLabel="Yes, request deletion"
+        destructive
+        icon={<Trash2 />}
+        onConfirm={async () => {
+          if (!punchIso) return;
+          try {
+            const r = await m.mutateAsync({ punch_time_iso: punchIso, category, request_note: note.trim() });
+            toast.success(r.message ?? "Delete request submitted.");
+            setNote("");
+            onOpenChange(false);
+          } catch (err) {
+            toast.error(errorMessage(err));
+            throw err;
+          }
+        }}
+      />
       <form
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!punchIso) return;
+          if (!category) return toast.error("Select a reason.");
           if (category === "OTHER" && !note.trim()) return toast.error("Add a reason for 'Other'.");
-          m.mutate(
-            { punch_time_iso: punchIso, category, request_note: note.trim() },
-            {
-              onSuccess: (r) => {
-                toast.success(r.message ?? "Delete request submitted.");
-                setNote("");
-                onOpenChange(false);
-              },
-              onError: (err) => toast.error(errorMessage(err)),
-            },
-          );
+          setConfirming(true);
         }}
       >
         <FormField label="Reason" required>
-          <ChoiceSelect value={category} onChange={setCategory} options={options} />
+          <ChoiceSelect value={category} onChange={setCategory} options={options} placeholder="Select category" />
         </FormField>
         {category === "OTHER" && (
           <FormField label="Details" required>
