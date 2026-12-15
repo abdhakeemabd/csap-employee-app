@@ -40,12 +40,16 @@ const FALLBACK_DEL = [
 
 type DialogProps = { open: boolean; onOpenChange: (o: boolean) => void };
 
-function SubmitButton({ busy, children, disabled, className }: { busy: boolean; children: React.ReactNode; disabled?: boolean; className?: string }) {
+function SubmitButton({ busy, children, disabled, className, destructive }: { busy: boolean; children: React.ReactNode; disabled?: boolean; className?: string; destructive?: boolean }) {
   return (
     <Button
       type="submit"
       disabled={busy || disabled}
-      className={cn("h-10 w-full rounded-xl bg-gradient-to-r from-primary to-violet-500 text-sm font-semibold shadow-md shadow-primary/25", className)}
+      className={cn(
+        "h-11 w-full rounded-full text-sm font-semibold text-white hover:brightness-110",
+        destructive ? "bg-red-500/90 shadow-[0_8px_28px_-6px_rgb(239_68_68/0.5)] hover:bg-red-500/90" : "btn-violet",
+        className,
+      )}
     >
       {busy && <Loader2 className="animate-spin" />}
       {children}
@@ -55,8 +59,8 @@ function SubmitButton({ busy, children, disabled, className }: { busy: boolean; 
 
 function RemoteToggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-background/40 px-3 py-2.5">
-      <span className="flex items-center gap-2 text-sm"><Wifi className="size-4 text-info" /> Remote punch</span>
+    <label className="flex cursor-pointer items-center justify-between tile px-4 py-3">
+      <span className="flex items-center gap-2 text-sm"><Wifi className="size-4 text-blue-300" strokeWidth={1.75} /> Remote punch</span>
       <Switch checked={checked} onCheckedChange={onChange} />
     </label>
   );
@@ -117,7 +121,7 @@ function PunchRequestForm({ open, onOpenChange, defaultDate }: DialogProps & { d
           </FormField>
         </div>
         <FormField label="Note">
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why was the punch missed?" className="min-h-20 rounded-xl border-white/10 bg-background/60 px-3 py-2.5 text-sm" />
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why was the punch missed?" className="min-h-20 rounded-2xl border-white/[0.08] bg-white/[0.035] px-3.5 py-3 text-sm" />
         </FormField>
         {meta.data?.has_remote_request && <RemoteToggle checked={remote} onChange={setRemote} />}
         <p className="text-[11px] text-muted-foreground">The server decides whether this is a check-in or check-out from the day&apos;s punch sequence.</p>
@@ -185,7 +189,7 @@ function AttendanceRequestForm({ open, onOpenChange, date: initialDate }: Dialog
           <ChoiceSelect value={category} onChange={setCategory} options={options} placeholder="Select category" />
         </FormField>
         <FormField label="Reason">
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a short reason" className="min-h-20 rounded-xl border-white/10 bg-background/60 px-3 py-2.5 text-sm" />
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a short reason" className="min-h-20 rounded-2xl border-white/[0.08] bg-white/[0.035] px-3.5 py-3 text-sm" />
         </FormField>
         {meta.data?.has_remote_request && <RemoteToggle checked={remote} onChange={setRemote} />}
         <SubmitButton busy={m.isPending}>Submit request</SubmitButton>
@@ -252,10 +256,10 @@ function DeletePunchForm({ open, onOpenChange, punchIso, label }: DialogProps & 
         </FormField>
         {category === "OTHER" && (
           <FormField label="Details" required>
-            <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Explain why this punch should be removed" className="min-h-20 rounded-xl border-white/10 bg-background/60 px-3 py-2.5 text-sm" />
+            <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Explain why this punch should be removed" className="min-h-20 rounded-2xl border-white/[0.08] bg-white/[0.035] px-3.5 py-3 text-sm" />
           </FormField>
         )}
-        <SubmitButton busy={m.isPending} className="from-destructive to-rose-500 shadow-destructive/25">Request deletion</SubmitButton>
+        <SubmitButton busy={m.isPending} destructive>Request deletion</SubmitButton>
       </form>
     </>
   );
@@ -302,14 +306,14 @@ function AdvanceSalaryForm({ open, onOpenChange }: DialogProps) {
           );
         }}
       >
-        <div className="grid grid-cols-2 divide-x divide-white/10 rounded-xl border border-white/10 bg-background/40 py-3 text-center">
+        <div className="tile grid grid-cols-2 divide-x divide-white/[0.07] py-3.5 text-center">
           <div>
-            <p className="text-[11px] text-muted-foreground">Max. Advance Amount</p>
-            <p className="mt-1 text-lg font-bold text-info">{bal.isLoading ? "…" : money(bal.data?.max_advance_amount)}</p>
+            <p className="text-[11px] text-white/55">Max. advance amount</p>
+            <p className="mt-1 text-lg font-semibold text-teal-300 tabular">{bal.isLoading ? "…" : money(bal.data?.max_advance_amount)}</p>
           </div>
           <div>
-            <p className="text-[11px] text-muted-foreground">Available Balance</p>
-            <p className="mt-1 text-lg font-bold text-info">{bal.isLoading ? "…" : money(bal.data?.available_balance)}</p>
+            <p className="text-[11px] text-white/55">Available balance</p>
+            <p className="mt-1 text-lg font-semibold text-teal-300 tabular">{bal.isLoading ? "…" : money(bal.data?.available_balance)}</p>
           </div>
         </div>
         {bal.isError && <p className="text-center text-sm text-destructive">{errorMessage(bal.error)}</p>}
@@ -317,7 +321,7 @@ function AdvanceSalaryForm({ open, onOpenChange }: DialogProps) {
           <Input inputMode="decimal" placeholder="Enter amount" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className={inputCls} disabled={noBalance} />
         </FormField>
         <FormField label="Purpose" required>
-          <Textarea maxLength={255} value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder="Enter purpose" className="min-h-20 rounded-xl border-white/10 bg-background/60 px-3 py-2.5 text-sm" disabled={noBalance} />
+          <Textarea maxLength={255} value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder="Enter purpose" className="min-h-20 rounded-2xl border-white/[0.08] bg-white/[0.035] px-3.5 py-3 text-sm" disabled={noBalance} />
         </FormField>
         <SubmitButton busy={m.isPending} disabled={noBalance || over || bal.isError}>Request Advance</SubmitButton>
         {noBalance && <p className="text-center text-sm text-destructive">You do not have enough balance to request an advance.</p>}
@@ -382,7 +386,7 @@ function RemoteWorkForm({ onOpenChange }: DialogProps) {
         <SessionSwitch single={single} startType={startType} endType={endType} onStart={setStartType} onEnd={setEndType} />
         <DayCount days={countDays(start, end, startType, single ? startType : endType)} />
         <FormField label="Reason">
-          <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why do you need to work remotely?" className="min-h-20 rounded-xl border-white/10 bg-background/60 px-3 py-2.5 text-sm" />
+          <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why do you need to work remotely?" className="min-h-20 rounded-2xl border-white/[0.08] bg-white/[0.035] px-3.5 py-3 text-sm" />
         </FormField>
         <SubmitButton busy={m.isPending}>Submit request</SubmitButton>
       </form>
@@ -425,7 +429,7 @@ export function DayCount({ days, note = "Auto calculated" }: { days: number; not
       key={days}
       initial={{ opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      className="inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs"
+      className="inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-400/10 px-3 py-1.5 text-xs"
     >
       <CalendarClock className="size-3.5 text-violet-300" />
       <b className="font-semibold">{days} {days === 1 ? "Day" : "Days"}</b>

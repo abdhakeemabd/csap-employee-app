@@ -1,41 +1,42 @@
 import {
-  Bell, BriefcaseBusiness, CalendarCheck2, CalendarDays, ClipboardCheck, ClipboardList, Clock3, House,
-  LayoutDashboard, PartyPopper, UserRound, UsersRound, WalletCards, type LucideIcon,
+  BriefcaseBusiness, Calendar, CalendarCheck2, CalendarDays, ClipboardCheck, Clock, House, Inbox,
+  LayoutDashboard, PartyPopper, UserRound, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/api/types";
 
-/** `exact`: only highlight on that exact path (section home pages that prefix every other page). */
-export type NavItem = { href: string; label: string; icon: LucideIcon; mobile?: boolean; exact?: boolean };
+/**
+ * Items of the floating bottom dock (and the top-bar search). Notifications live behind the bell.
+ * `exact`: only highlight on that exact path (section home pages that prefix every other page).
+ * `badge`: the dock shows a count on this item (pending requests).
+ */
+export type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; badge?: "requests" };
 
 const EMPLOYEE: NavItem[] = [
-  { href: "/dashboard", label: "Home", icon: House, mobile: true },
-  { href: "/attendance", label: "Time", icon: Clock3, mobile: true },
-  { href: "/leave", label: "Leave", icon: CalendarDays, mobile: true },
-  { href: "/salary", label: "Salary", icon: WalletCards, mobile: true },
-  { href: "/requests", label: "Requests", icon: ClipboardList },
+  { href: "/dashboard", label: "Home", icon: House },
+  { href: "/attendance", label: "Attendance", icon: Clock },
+  { href: "/leave", label: "Leave", icon: Calendar },
   { href: "/holidays", label: "Holidays", icon: PartyPopper },
-  { href: "/notifications", label: "Notifications", icon: Bell },
-  { href: "/profile", label: "Profile", icon: UserRound, mobile: true },
+  { href: "/salary", label: "Salary", icon: Wallet },
+  { href: "/requests", label: "Requests", icon: Inbox, badge: "requests" },
+  { href: "/profile", label: "Profile", icon: UserRound },
 ];
 
 const MANAGER: NavItem[] = [
-  { href: "/manager", label: "Home", icon: House, mobile: true, exact: true },
-  { href: "/manager/approvals", label: "Approvals", icon: ClipboardCheck, mobile: true },
-  { href: "/manager/attendance", label: "Attendance", icon: CalendarCheck2, mobile: true },
-  { href: "/manager/employees", label: "Team", icon: UsersRound, mobile: true },
+  { href: "/manager", label: "Home", icon: House, exact: true },
+  { href: "/manager/approvals", label: "Approvals", icon: ClipboardCheck },
+  { href: "/manager/attendance", label: "Attendance", icon: CalendarCheck2 },
+  { href: "/manager/employees", label: "Team", icon: UsersRound },
   { href: "/manager/leaves", label: "Leaves", icon: CalendarDays },
-  { href: "/notifications", label: "Notifications", icon: Bell },
-  { href: "/manager/profile", label: "Profile", icon: UserRound, mobile: true },
+  { href: "/manager/profile", label: "Profile", icon: UserRound },
 ];
 
 const ADMIN: NavItem[] = [
-  { href: "/admin", label: "Home", icon: LayoutDashboard, mobile: true, exact: true },
-  { href: "/admin/approvals", label: "Approvals", icon: ClipboardCheck, mobile: true },
-  { href: "/admin/attendance", label: "Attendance", icon: CalendarCheck2, mobile: true },
-  { href: "/admin/employees", label: "Employees", icon: UsersRound, mobile: true },
+  { href: "/admin", label: "Home", icon: LayoutDashboard, exact: true },
+  { href: "/admin/approvals", label: "Approvals", icon: ClipboardCheck },
+  { href: "/admin/attendance", label: "Attendance", icon: CalendarCheck2 },
+  { href: "/admin/employees", label: "Employees", icon: UsersRound },
   { href: "/admin/branches", label: "Branches", icon: BriefcaseBusiness },
-  { href: "/notifications", label: "Notifications", icon: Bell },
-  { href: "/admin/profile", label: "Profile", icon: UserRound, mobile: true },
+  { href: "/admin/profile", label: "Profile", icon: UserRound },
 ];
 
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = { EMPLOYEE, BRANCH: MANAGER, COMPANY: ADMIN };

@@ -17,6 +17,10 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        /* Figma redesign: glowing violet pill ("New request") and translucent pill ("Punch request"). */
+        violet: "btn-violet rounded-full text-white hover:brightness-110",
+        pill: "rounded-full border-white/[0.08] bg-white/[0.035] text-foreground hover:bg-white/[0.07]",
+        white: "rounded-full bg-white text-[#131217] hover:bg-white/90",
       },
       size: {
         default:
@@ -30,6 +34,8 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        /* 48px header actions (Figma "Button" 48 high, 17px side padding, 16px icon, 8px gap). */
+        xl: "h-12 gap-2 px-[17px] text-sm",
       },
     },
     defaultVariants: {

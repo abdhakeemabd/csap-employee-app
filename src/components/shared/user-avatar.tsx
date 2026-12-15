@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 
 export function UserAvatar({ name, src, className }: { name?: string | null; src?: string | null; className?: string }) {
   return (
-    <Avatar className={cn("size-9 ring-2 ring-primary/40 ring-offset-2 ring-offset-background", className)}>
+    <Avatar className={cn("size-9", className)}>
       {src && <AvatarImage src={mediaUrl(src)} alt={name ?? ""} className="object-cover" />}
-      <AvatarFallback className="bg-gradient-to-br from-primary to-violet-700 text-xs font-semibold text-white">
+      <AvatarFallback className="bg-gradient-to-br from-pink-200 to-violet-300 text-[13px] font-semibold text-violet-900">
         {initials(name)}
       </AvatarFallback>
     </Avatar>

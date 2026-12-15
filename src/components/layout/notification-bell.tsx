@@ -14,7 +14,7 @@ import { fromNow } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const bellCls =
-  "relative grid size-9 place-items-center rounded-xl border border-white/[0.06] bg-card transition-colors hover:bg-accent active:scale-95 data-popup-open:border-primary/50 data-popup-open:bg-accent";
+  "relative grid size-11 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.035] transition-colors hover:bg-white/[0.07] active:scale-95 data-popup-open:border-violet-400/50 data-popup-open:bg-white/[0.07]";
 
 function Badge({ unread }: { unread: number }) {
   return (
@@ -24,10 +24,9 @@ function Badge({ unread }: { unread: number }) {
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           exit={{ scale: 0 }}
-          className="absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-white ring-2 ring-background"
-        >
-          {unread > 99 ? "99+" : unread}
-        </motion.span>
+          aria-hidden
+          className="absolute top-[11px] left-6 size-2 rounded-full bg-pink-400 ring-2 ring-[#151419]"
+        />
       )}
     </AnimatePresence>
   );
@@ -47,13 +46,13 @@ export function NotificationBell() {
   return (
     <>
       <Link href="/notifications" aria-label={label} className={cn(bellCls, "lg:hidden")}>
-        <Bell className="size-4" />
+        <Bell className="size-[18px]" strokeWidth={1.75} />
         <Badge unread={unread} />
       </Link>
 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger aria-label={label} className={cn(bellCls, "hidden lg:grid")}>
-          <Bell className="size-4" />
+          <Bell className="size-[18px]" strokeWidth={1.75} />
           <Badge unread={unread} />
         </PopoverTrigger>
         <PopoverContent align="end" sideOffset={10} className="w-[22rem] gap-0 overflow-hidden rounded-2xl border border-white/10 bg-popover p-0 shadow-2xl shadow-black/60">
