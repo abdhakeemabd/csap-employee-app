@@ -77,9 +77,10 @@ export function HeroCard({
   const ready = !!now && !loading;
   const secs = Math.floor(worked);
   const pad = (n: number) => String(n).padStart(2, "0");
-  const hh = ready ? pad(Math.floor(secs / 3600)) : "--";
-  const mm = ready ? pad(Math.floor((secs % 3600) / 60)) : "--";
-  const ss = ready ? pad(secs % 60) : "--";
+  // Before the first tick or while loading, the tiles read 00 rather than placeholders.
+  const hh = ready ? pad(Math.floor(secs / 3600)) : "00";
+  const mm = ready ? pad(Math.floor((secs % 3600) / 60)) : "00";
+  const ss = ready ? pad(secs % 60) : "00";
 
   return (
     <motion.section

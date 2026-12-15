@@ -4,6 +4,9 @@ import Cookies from "js-cookie";
 export const TOKEN_COOKIE = "csap_token";
 export const API_BASE = "/backend/api/v1";
 
+/** Shown instead of DRF's "Authentication credentials were not provided." / "Invalid token." */
+export const SESSION_EXPIRED = "Your session expired. Please sign in again.";
+
 /** Thrown for every failed call: HTTP errors and `{status:false}` business errors alike. */
 export class ApiError extends Error {
   constructor(message: string, public httpStatus?: number, public body?: unknown) {
@@ -62,9 +65,16 @@ export async function api<T>(config: AxiosRequestConfig): Promise<T> {
     const e = err as AxiosError<Body>;
     const status = e.response?.status;
     const body = e.response?.data;
+    const isLogin = !!config.url?.includes("/user/app-login/");
     const isAuthDeath =
-      status === 401 || (status === 403 && typeof body === "object" && body?.detail === "You are not authorized for this action." && !config.url?.includes("leave-application-detail"));
-    if (isAuthDeath && Cookies.get(TOKEN_COOKIE)) onUnauthorized?.();
+      !isLogin &&
+      (status === 401 || (status === 403 && typeof body === "object" && body?.detail === "You are not authorized for this action." && !config.url?.includes("leave-application-detail")));
+    if (isAuthDeath) {
+      // Also when the cookie is already gone (expired or cleared): otherwise the page just shows the raw
+      // "Authentication credentials were not provided." and never reaches the login screen.
+      onUnauthorized?.();
+      throw new ApiError(SESSION_EXPIRED, status, body);
+    }
     if (status === 429) throw new ApiError("Too many attempts. Please wait a minute and try again.", status, body);
     if (!e.response) throw new ApiError("Can't reach the server. Check your connection.", undefined);
     const fallback = status && status >= 500 ? "Server error. Please try again later." : "Request failed";

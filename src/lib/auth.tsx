@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import Cookies from "js-cookie";
-import { get, post, setActiveBranch, setUnauthorizedHandler, TOKEN_COOKIE } from "@/lib/api/client";
+import { toast } from "sonner";
+import { get, post, SESSION_EXPIRED, setActiveBranch, setUnauthorizedHandler, TOKEN_COOKIE } from "@/lib/api/client";
 import type { AppSession, BranchRef, Role } from "@/lib/api/types";
 import { homeFor } from "@/lib/roles";
 import { currentPath, loginUrl } from "@/lib/redirect";
@@ -91,6 +92,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       if (leaving.current) return;
+      // Several queries can fail at once: one toast (fixed id) and one redirect.
+      toast.error(SESSION_EXPIRED, { id: "session-expired" });
+      if (location.pathname.startsWith("/login")) return;
       clear();
       router.replace(loginUrl(currentPath(), { expired: "1" }));
     });
