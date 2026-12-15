@@ -136,7 +136,7 @@ export function Dashboard() {
       <div className="flex flex-col gap-5">
         <div className={cn(row, "lg:grid-cols-[508fr_350fr_350fr]")}>
           <div className="min-w-0 md:col-span-2 lg:col-span-1">
-            <HeroCard data={d} today={today} branch={session?.session_data.branch_name} updatedAt={home.dataUpdatedAt} loading={home.isLoading} />
+            <HeroCard data={d} today={today} entries={entries} branch={session?.session_data.branch_name} updatedAt={home.dataUpdatedAt} loading={home.isLoading} />
           </div>
           <TimelineCard
             events={events}
