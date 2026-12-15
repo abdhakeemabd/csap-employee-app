@@ -152,49 +152,54 @@ function WidgetCard() {
         className={cn(
           "pointer-events-auto absolute top-[72px] right-2 overflow-hidden rounded-[20px] border border-white/10 text-white lg:top-[243px] lg:right-[22px]",
           "bg-[#17131f] shadow-[0_24px_60px_-12px_rgb(0_0_0/0.75)]",
-          mini ? "w-[260px]" : "w-[300px]",
+          mini ? "w-[260px] sm:w-[480px]" : "w-[300px]",
         )}
       >
-        {/* Clock */}
-        <div
-          onPointerDown={(e) => {
-            if ((e.target as Element).closest("button")) return;
-            drag.start(e);
-          }}
-          className="cursor-grab touch-none bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-4 pt-4 pb-3.5 active:cursor-grabbing"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-[13px] leading-[17px] font-semibold">{format(now, "EEEE, d MMMM")}</p>
-              <p className="mt-[3px] flex items-center gap-[7px] text-[12px] leading-[15px] text-white/70">
-                <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
-                <span className="truncate">{status}</span>
-              </p>
+        {mini ? (
+          <MiniBar
+            date={format(now, "EEEE, d MMMM")}
+            status={status}
+            dot={dot}
+            h={h} m={m} s={s}
+            pct={pct}
+            target={targetAt ? { label: `${reqLabel} at`, time: t12(targetAt) } : null}
+            onDragStart={(e) => drag.start(e)}
+            onExpand={() => setMode("collapsed")}
+            onHide={() => setOn(false)}
+          />
+        ) : (
+          /* Clock */ <div
+            onPointerDown={(e) => {
+              if ((e.target as Element).closest("button")) return;
+              drag.start(e);
+            }}
+            className="cursor-grab touch-none bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-4 pt-4 pb-3.5 active:cursor-grabbing"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="truncate text-[13px] leading-[17px] font-semibold">{format(now, "EEEE, d MMMM")}</p>
+                <p className="mt-[3px] flex items-center gap-[7px] text-[12px] leading-[15px] text-white/70">
+                  <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
+                  <span className="truncate">{status}</span>
+                </p>
+              </div>
+              <div className="mt-[3.5px] flex shrink-0 gap-1">
+                <IconBtn label="Small view" onClick={() => setMode("mini")}><Minimize2 /></IconBtn>
+                <IconBtn label={expanded ? "Collapse widget" : "Expand widget"} onClick={() => setMode(expanded ? "collapsed" : "expanded")}>
+                  {expanded ? <ChevronUp /> : <ChevronDown />}
+                </IconBtn>
+                <IconBtn label="Hide widget" onClick={() => setOn(false)}><X /></IconBtn>
+              </div>
             </div>
-            <div className="mt-[3.5px] flex shrink-0 gap-1">
-              {mini ? (
-                <IconBtn label="Show full widget" onClick={() => setMode("collapsed")}><Maximize2 /></IconBtn>
-              ) : (
-                <>
-                  <IconBtn label="Small view" onClick={() => setMode("mini")}><Minimize2 /></IconBtn>
-                  <IconBtn label={expanded ? "Collapse widget" : "Expand widget"} onClick={() => setMode(expanded ? "collapsed" : "expanded")}>
-                    {expanded ? <ChevronUp /> : <ChevronDown />}
-                  </IconBtn>
-                </>
-              )}
-              <IconBtn label="Hide widget" onClick={() => setOn(false)}><X /></IconBtn>
+
+            <div className="mt-3 flex items-start justify-between" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
+              <FlipUnit v={h} label="Hours" />
+              <Dots />
+              <FlipUnit v={m} label="Minutes" />
+              <Dots />
+              <FlipUnit v={s} label="Seconds" />
             </div>
-          </div>
 
-          <div className="mt-3 flex items-start justify-between" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
-            <FlipUnit v={h} label="Hours" />
-            <Dots />
-            <FlipUnit v={m} label="Minutes" />
-            <Dots />
-            <FlipUnit v={s} label="Seconds" />
-          </div>
-
-          {!mini && (
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Work done today">
               <motion.div
                 className="h-full rounded-full bg-gradient-to-r from-violet-300 to-pink-200"
@@ -203,8 +208,8 @@ function WidgetCard() {
                 transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
               />
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {!mini && (
           <dl className="grid grid-cols-3 divide-x divide-white/[0.06] border-t border-white/[0.06]">
@@ -287,6 +292,68 @@ function todaysPunches(home?: HomeResp, log?: AttendanceLogResp): PunchRow[] {
 function hm(seconds: number) {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m`;
+}
+
+/**
+ * Small view. sm+: one row (date, status and target pill | flip clock | buttons) with a thin progress
+ * line on the bottom edge. Phones: date and status with the buttons beside them, flip clock below.
+ */
+function MiniBar({
+  date, status, dot, h, m, s, pct, target, onDragStart, onExpand, onHide,
+}: {
+  date: string; status: string; dot: string; h: string; m: string; s: string; pct: number;
+  target: { label: string; time: string } | null;
+  onDragStart: (e: React.PointerEvent) => void; onExpand: () => void; onHide: () => void;
+}) {
+  return (
+    <div
+      onPointerDown={(e) => {
+        if ((e.target as Element).closest("button")) return;
+        onDragStart(e);
+      }}
+      className="relative flex cursor-grab touch-none flex-col bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-4 pt-3.5 pb-3.5 active:cursor-grabbing sm:flex-row sm:items-center sm:gap-4 sm:py-3"
+    >
+      <div className="flex items-start justify-between gap-2 sm:min-w-0 sm:flex-1">
+        <div className="min-w-0">
+          <p className="truncate text-[13px] leading-[17px] font-semibold">{date}</p>
+          <p className="mt-[3px] flex items-center gap-[7px] text-[12px] leading-[15px] text-white/70">
+            <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
+            <span className="truncate">{status}</span>
+          </p>
+          {target && (
+            <p className="mt-2 hidden h-7 max-w-full items-center gap-1.5 rounded-full bg-violet-500/35 px-3 ring-1 ring-violet-400/60 sm:inline-flex">
+              <span className="text-[11px] leading-[14px] text-white/60">{target.label}</span>
+              <span className="truncate text-[14px] leading-[18px] font-semibold tabular">{target.time}</span>
+            </p>
+          )}
+        </div>
+        <div className="flex shrink-0 gap-1 sm:hidden">
+          <IconBtn label="Show full widget" onClick={onExpand}><Maximize2 /></IconBtn>
+          <IconBtn label="Hide widget" onClick={onHide}><X /></IconBtn>
+        </div>
+      </div>
+
+      <div className="mt-3 flex shrink-0 items-start justify-between sm:mt-0 sm:gap-0.5" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
+        <FlipUnit v={h} label="Hours" />
+        <Dots />
+        <FlipUnit v={m} label="Minutes" />
+        <Dots />
+        <FlipUnit v={s} label="Seconds" />
+      </div>
+
+      <div className="hidden shrink-0 gap-1.5 self-center sm:flex">
+        <IconBtn label="Show full widget" onClick={onExpand}><Maximize2 /></IconBtn>
+        <IconBtn label="Hide widget" onClick={onHide}><X /></IconBtn>
+      </div>
+
+      <div
+        className="absolute inset-x-0 bottom-0 hidden h-[3px] bg-white/10 sm:block"
+        role="progressbar" aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Work done today"
+      >
+        <div className="h-full rounded-r-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
 }
 
 function IconBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {

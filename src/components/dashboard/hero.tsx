@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { format } from "date-fns";
-import type { AttendanceLogResp, HomeResp } from "@/lib/api/types";
+import type { AttendanceLogEntry, AttendanceLogResp, HomeResp } from "@/lib/api/types";
 import { dur, shiftPlan } from "@/lib/shift";
 import { toDate } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,14 +16,35 @@ const hm12 = (v: string | null) => {
   const d = v ? toDate(`2000-01-01T${v}`) : null;
   return d ? t12(d) : null;
 };
+/** "05:30 PM" / "5:30 pm" → "5:30 PM"; null for "--:--" or empty. */
+const clock12 = (v?: string | null) => {
+  const m = v?.match(/(\d{1,2}):(\d{2})\s?([AP]M)/i);
+  return m ? `${Number(m[1])}:${m[2]} ${m[3].toUpperCase()}` : null;
+};
+
+/** Most recent check-out on a day before `todayDate` (YYYY-MM-DD), as "6:32 PM" plus a short day label. */
+function lastOutBefore(entries: AttendanceLogEntry[] | undefined, todayDate?: string) {
+  const cutoff = todayDate ?? format(new Date(), "yyyy-MM-dd");
+  const past = (entries ?? []).filter((e) => e.date < cutoff).sort((a, b) => b.date.localeCompare(a.date));
+  for (const e of past) {
+    const iso = e.punches.map((p) => toDate(p.clock_out_iso)).filter((v): v is Date => !!v).sort((a, b) => b.getTime() - a.getTime())[0];
+    const text = iso ? t12(iso) : clock12(e.last_out);
+    const day = toDate(e.date);
+    if (text) return { text, day: day ? format(day, "EEE d MMM") : e.date_display };
+  }
+  return null;
+}
 
 /**
  * Figma hero (508×374): status pill, shift line, flip-clock of time worked today and three glass stat tiles.
  * `today` is the attendance log's today block (first check-in, shift fallback, status).
  */
 export function HeroCard({
-  data, today, branch, updatedAt, loading,
-}: { data?: HomeResp; today?: AttendanceLogResp["today"]; branch?: string | null; updatedAt: number; loading: boolean }) {
+  data, today, entries, branch, updatedAt, loading,
+}: {
+  data?: HomeResp; today?: AttendanceLogResp["today"]; entries?: AttendanceLogEntry[];
+  branch?: string | null; updatedAt: number; loading: boolean;
+}) {
   const now = useSecondTick(updatedAt);
   const running = !!data?.is_currently_in;
   const worked = (data?.total_worked_seconds ?? 0) + (running && now ? Math.max(0, (now - updatedAt) / 1000) : 0);
@@ -36,7 +57,17 @@ export function HeroCard({
   ].filter(Boolean).join(" · ");
 
   const firstIn = toDate(today?.check_in_iso) ?? toDate([...(data?.punches ?? [])].reverse().find((p) => p.type === "IN")?.time_iso);
-  const lastOut = !running && data?.latest_punch?.type === "OUT" ? toDate(data.latest_punch.time_iso) : null;
+  // Last check-out, shown even while checked in again: today's latest OUT (punches, the log's check_out,
+  // or the latest punch), else the most recent earlier day's last out from the attendance log.
+  const outPunches = (data?.punches ?? []).filter((p) => p.type === "OUT");
+  const todayOutAt = outPunches.map((p) => toDate(p.time_iso)).filter((v): v is Date => !!v).sort((a, b) => b.getTime() - a.getTime())[0]
+    ?? toDate(today?.check_out_iso)
+    ?? (data?.latest_punch?.type === "OUT" ? toDate(data.latest_punch.time_iso) : null);
+  const todayOutText = todayOutAt ? t12(todayOutAt)
+    : clock12(today?.check_out) ?? (data?.latest_punch?.type === "OUT" ? clock12(data.latest_punch.time) : null);
+  const prevOut = todayOutText ? null : lastOutBefore(entries, today?.date);
+  const lastOutText = todayOutText ?? prevOut?.text ?? null;
+  const lastOutLabel = prevOut ? `Last out · ${prevOut.day}` : "Checked out";
 
   const st = today?.status;
   const punctual = st === "LATE" ? "late" : st === "PRESENT" ? "on time" : today?.status_display?.toLowerCase();
@@ -77,9 +108,9 @@ export function HeroCard({
       </div>
 
       <dl className="relative mt-auto grid grid-cols-3 gap-3 pt-6">
-        <Stat label="Checked in" value={loading ? null : firstIn ? t12(firstIn) : "—"} />
+        <Stat label="Checked in" value={loading ? null : firstIn ? t12(firstIn) : clock12(today?.check_in) ?? "—"} />
         <Stat label="Worked" value={loading ? null : dur(worked)} />
-        <Stat label="Checked out" value={loading ? null : lastOut ? t12(lastOut) : "—"} />
+        <Stat label={lastOutLabel} value={loading ? null : lastOutText ?? "—"} />
       </dl>
     </motion.section>
   );
