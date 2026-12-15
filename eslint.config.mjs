@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Electron desktop timer: its own package, plain CommonJS.
+    "desktop/**",
   ]),
 ]);
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 import { canOpen, homeFor } from "@/lib/roles";
 import { motion, AnimatePresence } from "motion/react";
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth";
-import { errorMessage } from "@/lib/api/client";
+import { errorMessage, SESSION_EXPIRED } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/redirect";
 
@@ -21,7 +22,13 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(params.get("expired") ? "Your session expired. Please sign in again." : null);
+  const [error, setError] = useState<string | null>(null);
+  const expired = !!params.get("expired");
+
+  // Expired session: a toast (same id as the one raised on the 401, so it shows once), not an inline error.
+  useEffect(() => {
+    if (expired) toast.error(SESSION_EXPIRED, { id: "session-expired" });
+  }, [expired]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

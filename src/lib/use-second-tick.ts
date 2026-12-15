@@ -11,19 +11,21 @@ import { useEffect, useState } from "react";
  * Here every tick is scheduled for the next `anchor + k·1000` boundary (plus a few ms of slack).
  *
  * `initial`: value (or lazy initialiser, e.g. `Date.now`) before the first tick; 0 keeps server and client markup identical.
+ * `host`: window whose timers drive the tick (e.g. a visible pop-out while this tab is hidden and throttled).
  */
-export function useSecondTick(anchor = 0, initial: number | (() => number) = 0) {
+export function useSecondTick(anchor = 0, initial: number | (() => number) = 0, host?: Window | null) {
   const [now, setNow] = useState(initial);
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
+    const w = host ?? window;
+    let timer: number;
     const tick = () => {
       const n = Date.now();
       setNow(n);
       const phase = (((n - anchor) % 1000) + 1000) % 1000;
-      timer = setTimeout(tick, 1000 - phase + 8);
+      timer = w.setTimeout(tick, 1000 - phase + 8);
     };
-    timer = setTimeout(tick, 0);
-    return () => clearTimeout(timer);
-  }, [anchor]);
+    timer = w.setTimeout(tick, 0);
+    return () => w.clearTimeout(timer);
+  }, [anchor, host]);
   return now;
 }

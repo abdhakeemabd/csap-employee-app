@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:" />
+  <title>CSAP Timer</title>
+  <link rel="stylesheet" href="widget.css" />
+</head>
+<body>
+  <main id="app" class="card">
+    <!-- Bar: always visible -->
+    <header class="bar drag">
+      <div class="who">
+        <p class="row">
+          <span id="dot" class="dot"></span>
+          <span id="name" class="name">CSAP Timer</span>
+          <span id="badge" class="badge" hidden>OUT</span>
+        </p>
+        <p id="sub" class="sub">Sign in to start</p>
+      </div>
+      <p id="clock" class="clock" role="timer" aria-label="Worked today">00:00:00</p>
+      <div class="actions no-drag">
+        <button id="refresh" class="icon" type="button" title="Refresh" aria-label="Refresh">
+          <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></svg>
+        </button>
+        <button id="toggle" class="icon" type="button" title="Details" aria-label="Show details" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <button id="close" class="icon close" type="button" title="Close timer" aria-label="Close timer">
+          <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+    </header>
+
+    <!-- Details (chevron) -->
+    <section id="details" class="panel" hidden>
+      <dl class="stats">
+        <div><dt>Checked in</dt><dd id="in" class="green">—</dd></div>
+        <div><dt>Last out</dt><dd id="out" class="red">—</dd></div>
+        <div><dt>Leave by</dt><dd id="target" class="violet">—</dd></div>
+      </dl>
+      <p id="status" class="note"></p>
+
+      <button id="punchOpen" class="primary" type="button">Punch now</button>
+      <form id="punchForm" class="form" hidden>
+        <p class="hint">Sends a punch request for <b id="punchTime">now</b>. Your admin approves it.</p>
+        <select id="category" required aria-label="Category">
+          <option value="">Select category</option>
+        </select>
+        <input id="note" type="text" maxlength="250" placeholder="Note (optional)" aria-label="Note" />
+        <label id="remoteRow" class="check" hidden><input id="remote" type="checkbox" /> Remote punch</label>
+        <div class="buttons">
+          <button id="punchCancel" class="ghost" type="button">Cancel</button>
+          <button id="punchSend" class="primary" type="submit">Send request</button>
+        </div>
+      </form>
+
+      <p class="foot"><span id="updated"></span><button id="signout" class="link" type="button">Sign out</button></p>
+    </section>
+
+    <!-- Sign in -->
+    <form id="login" class="panel form" hidden>
+      <input id="username" type="text" autocomplete="username" placeholder="Username" aria-label="Username" required />
+      <input id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required />
+      <button id="loginBtn" class="primary" type="submit">Sign in</button>
+      <p id="loginError" class="error" role="alert"></p>
+    </form>
+
+    <p id="toast" class="toast" role="status" hidden></p>
+  </main>
+  <script src="widget.js"></script>
+</body>
+</html>

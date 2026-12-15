@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { format } from "date-fns";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import { ChevronDown, ChevronUp, LogIn, LogOut, Maximize2, Minimize2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LogIn, LogOut, Maximize2, Minimize2, PictureInPicture2, X } from "lucide-react";
 import type { AttendanceLogResp, HomeResp } from "@/lib/api/types";
 import { useAttendanceLog, useHome } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth";
@@ -67,6 +68,62 @@ function useWidgetMode() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Pop-out window (Document Picture-in-Picture, Chrome/Edge 116+).      */
+/* Floats above every app while the site is open in some tab; the      */
+/* browser closes it when that tab or the browser closes.              */
+/* ------------------------------------------------------------------ */
+
+type DocPip = { requestWindow(o?: { width?: number; height?: number }): Promise<Window>; window: Window | null };
+const docPip = () => (window as unknown as { documentPictureInPicture?: DocPip }).documentPictureInPicture;
+const noSub = () => () => {};
+
+/** Copy the page's CSS, theme classes and CSS variables into the pop-out window. */
+function copyStyles(src: Document, dst: Document) {
+  for (const sheet of Array.from(src.styleSheets)) {
+    if (sheet.href) {
+      const link = dst.createElement("link");
+      link.rel = "stylesheet";
+      link.href = sheet.href;
+      if (sheet.media.mediaText) link.media = sheet.media.mediaText;
+      dst.head.append(link);
+      continue;
+    }
+    try {
+      const style = dst.createElement("style");
+      // The pop-out is about:blank, so root-relative url(/…) (fonts) must become absolute.
+      style.textContent = Array.from(sheet.cssRules, (r) => r.cssText).join("\n")
+        .replace(/url\((['"]?)\/(?!\/)/g, `url($1${location.origin}/`);
+      dst.head.append(style);
+    } catch {
+      /* cross-origin sheet without href: skip */
+    }
+  }
+  dst.documentElement.className = src.documentElement.className;
+  dst.documentElement.style.cssText = src.documentElement.style.cssText;
+  dst.body.style.cssText = src.body.style.cssText;
+  dst.body.style.margin = "0";
+  dst.body.style.overflow = "hidden";
+  dst.body.style.background = "#17131f";
+  dst.title = "Attendance timer";
+}
+
+function usePopOut() {
+  const supported = useSyncExternalStore(noSub, () => !!docPip(), () => false);
+  const [win, setWin] = useState<Window | null>(null);
+  const open = useCallback(async () => {
+    const api = docPip();
+    if (!api) return;
+    const w = api.window ?? (await api.requestWindow({ width: 520, height: 112 }));
+    if (!api.window || w.document.head.childElementCount === 0) copyStyles(document, w.document);
+    w.addEventListener("pagehide", () => setWin(null), { once: true });
+    setWin(w);
+  }, []);
+  // Widget turned off, signed out or unmounted: take the pop-out down with it.
+  useEffect(() => () => win?.close(), [win]);
+  return { supported, win, open, close: () => win?.close() };
+}
+
+/* ------------------------------------------------------------------ */
 /* Widget                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -91,7 +148,10 @@ function WidgetCard() {
   const data = home.data;
   const t = log.data?.today;
 
-  const now = useSecondTick(home.dataUpdatedAt, Date.now);
+  const pop = usePopOut();
+  // Tick on the pop-out's timers while it is open: the opener tab is usually hidden then, and Chrome
+  // throttles a hidden tab's timers to once a minute.
+  const now = useSecondTick(home.dataUpdatedAt, Date.now, pop.win);
 
   const bounds = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
@@ -136,6 +196,30 @@ function WidgetCard() {
   const mini = mode === "mini";
   const expanded = mode === "expanded";
 
+  const bar = (inPopOut: boolean) => (
+    <MiniBar
+      date={format(now, "EEE, d MMM")}
+      status={status}
+      dot={dot}
+      h={h} m={m} s={s}
+      pct={pct}
+      target={targetAt ? { label: "Leave by", time: t12(targetAt) } : null}
+      onDragStart={inPopOut ? undefined : (e) => drag.start(e)}
+      onPopOut={pop.supported && !inPopOut ? pop.open : undefined}
+      onExpand={() => {
+        if (inPopOut) {
+          pop.close();
+          window.focus();
+        }
+        setMode("collapsed");
+      }}
+      onHide={inPopOut ? pop.close : () => setOn(false)}
+      fill={inPopOut}
+    />
+  );
+
+  if (pop.win) return createPortal(bar(true), pop.win.document.body);
+
   return (
     <div ref={bounds} className="pointer-events-none fixed inset-x-2 top-2 bottom-2 z-40">
       <motion.section
@@ -152,21 +236,11 @@ function WidgetCard() {
         className={cn(
           "pointer-events-auto absolute top-[72px] right-2 overflow-hidden rounded-[20px] border border-white/10 text-white lg:top-[243px] lg:right-[22px]",
           "bg-[#17131f] shadow-[0_24px_60px_-12px_rgb(0_0_0/0.75)]",
-          mini ? "w-[260px] sm:w-[480px]" : "w-[300px]",
+          mini ? "w-[260px] sm:w-[520px]" : "w-[300px]",
         )}
       >
         {mini ? (
-          <MiniBar
-            date={format(now, "EEEE, d MMMM")}
-            status={status}
-            dot={dot}
-            h={h} m={m} s={s}
-            pct={pct}
-            target={targetAt ? { label: `${reqLabel} at`, time: t12(targetAt) } : null}
-            onDragStart={(e) => drag.start(e)}
-            onExpand={() => setMode("collapsed")}
-            onHide={() => setOn(false)}
-          />
+          bar(false)
         ) : (
           /* Clock */ <div
             onPointerDown={(e) => {
@@ -184,6 +258,7 @@ function WidgetCard() {
                 </p>
               </div>
               <div className="mt-[3.5px] flex shrink-0 gap-1">
+                {pop.supported && <IconBtn label="Pop out (stays on top of other apps)" onClick={pop.open}><PictureInPicture2 /></IconBtn>}
                 <IconBtn label="Small view" onClick={() => setMode("mini")}><Minimize2 /></IconBtn>
                 <IconBtn label={expanded ? "Collapse widget" : "Expand widget"} onClick={() => setMode(expanded ? "collapsed" : "expanded")}>
                   {expanded ? <ChevronUp /> : <ChevronDown />}
@@ -214,8 +289,8 @@ function WidgetCard() {
         {!mini && (
           <dl className="grid grid-cols-3 divide-x divide-white/[0.06] border-t border-white/[0.06]">
             <Cell label="Check in" value={est.state !== "not-started" ? t12(est.firstIn) : "—"} className="text-emerald-400" />
-            <Cell label="Check out" value={lastOut && !running ? t12(lastOut) : "—"} className="text-red-300" />
-            <Cell label={`${reqLabel} at`} value={targetAt ? t12(targetAt) : "—"} className="text-violet-200" />
+            <Cell label="Check out" value={lastOut ? t12(lastOut) : "—"} className="text-red-300" />
+            <Cell label="Leave by" value={targetAt ? t12(targetAt) : "—"} className="text-violet-200" />
           </dl>
         )}
 
@@ -295,62 +370,71 @@ function hm(seconds: number) {
 }
 
 /**
- * Small view. sm+: one row (date, status and target pill | flip clock | buttons) with a thin progress
- * line on the bottom edge. Phones: date and status with the buttons beside them, flip clock below.
+ * Small view, laid out by its own width (container query): from 448px one row (date, status and target
+ * pill | flip clock | buttons) with a thin progress line on the bottom edge; narrower, date and status
+ * with the buttons beside them and the flip clock below. `fill`: fills the pop-out window.
  */
 function MiniBar({
-  date, status, dot, h, m, s, pct, target, onDragStart, onExpand, onHide,
+  date, status, dot, h, m, s, pct, target, onDragStart, onPopOut, onExpand, onHide, fill,
 }: {
   date: string; status: string; dot: string; h: string; m: string; s: string; pct: number;
   target: { label: string; time: string } | null;
-  onDragStart: (e: React.PointerEvent) => void; onExpand: () => void; onHide: () => void;
+  onDragStart?: (e: React.PointerEvent) => void; onPopOut?: () => void; onExpand: () => void; onHide: () => void;
+  fill?: boolean;
 }) {
+  const buttons = (
+    <>
+      {onPopOut && <IconBtn label="Pop out (stays on top of other apps)" onClick={onPopOut}><PictureInPicture2 /></IconBtn>}
+      <IconBtn label={fill ? "Back to the page" : "Show full widget"} onClick={onExpand}><Maximize2 /></IconBtn>
+      <IconBtn label={fill ? "Close pop-out" : "Hide widget"} onClick={onHide}><X /></IconBtn>
+    </>
+  );
   return (
-    <div
-      onPointerDown={(e) => {
-        if ((e.target as Element).closest("button")) return;
-        onDragStart(e);
-      }}
-      className="relative flex cursor-grab touch-none flex-col bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-4 pt-3.5 pb-3.5 active:cursor-grabbing sm:flex-row sm:items-center sm:gap-4 sm:py-3"
-    >
-      <div className="flex items-start justify-between gap-2 sm:min-w-0 sm:flex-1">
-        <div className="min-w-0">
-          <p className="truncate text-[13px] leading-[17px] font-semibold">{date}</p>
-          <p className="mt-[3px] flex items-center gap-[7px] text-[12px] leading-[15px] text-white/70">
-            <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
-            <span className="truncate">{status}</span>
-          </p>
-          {target && (
-            <p className="mt-2 hidden h-7 max-w-full items-center gap-1.5 rounded-full bg-violet-500/35 px-3 ring-1 ring-violet-400/60 sm:inline-flex">
-              <span className="text-[11px] leading-[14px] text-white/60">{target.label}</span>
-              <span className="truncate text-[14px] leading-[18px] font-semibold tabular">{target.time}</span>
-            </p>
-          )}
-        </div>
-        <div className="flex shrink-0 gap-1 sm:hidden">
-          <IconBtn label="Show full widget" onClick={onExpand}><Maximize2 /></IconBtn>
-          <IconBtn label="Hide widget" onClick={onHide}><X /></IconBtn>
-        </div>
-      </div>
-
-      <div className="mt-3 flex shrink-0 items-start justify-between sm:mt-0 sm:gap-0.5" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
-        <FlipUnit v={h} label="Hours" />
-        <Dots />
-        <FlipUnit v={m} label="Minutes" />
-        <Dots />
-        <FlipUnit v={s} label="Seconds" />
-      </div>
-
-      <div className="hidden shrink-0 gap-1.5 self-center sm:flex">
-        <IconBtn label="Show full widget" onClick={onExpand}><Maximize2 /></IconBtn>
-        <IconBtn label="Hide widget" onClick={onHide}><X /></IconBtn>
-      </div>
-
+    <div className={cn("@container text-white", fill && "h-dvh bg-[#17131f]")}>
       <div
-        className="absolute inset-x-0 bottom-0 hidden h-[3px] bg-white/10 sm:block"
-        role="progressbar" aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Work done today"
+        onPointerDown={onDragStart && ((e) => {
+          if ((e.target as Element).closest("button")) return;
+          onDragStart(e);
+        })}
+        className={cn(
+          "relative flex flex-col bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-4 pt-3.5 pb-3.5 @md:flex-row @md:items-center @md:gap-4 @md:py-3",
+          onDragStart && "cursor-grab touch-none active:cursor-grabbing",
+          fill && "h-full justify-center",
+        )}
       >
-        <div className="h-full rounded-r-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        <div className="flex items-start justify-between gap-2 @md:min-w-0 @md:flex-1">
+          <div className="min-w-0">
+            <p className="truncate text-[13px] leading-[17px] font-semibold">{date}</p>
+            <p className="mt-[3px] flex items-center gap-[7px] text-[12px] leading-[15px] text-white/70">
+              <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
+              <span className="truncate">{status}</span>
+            </p>
+            {target && (
+              <p className="mt-2 hidden h-7 max-w-full items-center gap-1.5 rounded-full bg-violet-500/35 px-3 ring-1 ring-violet-400/60 @md:inline-flex">
+                <span className="shrink-0 text-[11px] leading-[14px] text-white/60">{target.label}</span>
+                <span className="truncate text-[14px] leading-[18px] font-semibold tabular">{target.time}</span>
+              </p>
+            )}
+          </div>
+          <div className="flex shrink-0 gap-1 @md:hidden">{buttons}</div>
+        </div>
+
+        <div className="mt-3 flex shrink-0 items-start justify-between @md:mt-0 @md:gap-0.5" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
+          <FlipUnit v={h} label="Hours" />
+          <Dots />
+          <FlipUnit v={m} label="Minutes" />
+          <Dots />
+          <FlipUnit v={s} label="Seconds" />
+        </div>
+
+        <div className="hidden shrink-0 gap-1.5 self-center @md:flex">{buttons}</div>
+
+        <div
+          className="absolute inset-x-0 bottom-0 hidden h-[3px] bg-white/10 @md:block"
+          role="progressbar" aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Work done today"
+        >
+          <div className="h-full rounded-r-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        </div>
       </div>
     </div>
   );

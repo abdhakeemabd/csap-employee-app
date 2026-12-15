@@ -101,9 +101,9 @@ export function CheckoutHero({
             </div>
             <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 sm:gap-2.5">
               {[
-                { v: countdown === null ? "--" : pad(countdown / 3600), l: "hours" },
-                { v: countdown === null ? "--" : pad((countdown % 3600) / 60), l: "minutes" },
-                { v: countdown === null ? "--" : pad(countdown % 60), l: "seconds" },
+                { v: countdown === null ? "00" : pad(countdown / 3600), l: "hours" },
+                { v: countdown === null ? "00" : pad((countdown % 3600) / 60), l: "minutes" },
+                { v: countdown === null ? "00" : pad(countdown % 60), l: "seconds" },
               ].map((t) => (
                 <div key={t.l} className="min-w-0 text-center">
                   <div className="grid h-[64px] place-items-center rounded-2xl bg-[rgb(10_4_24/0.32)] sm:h-[76px]">
