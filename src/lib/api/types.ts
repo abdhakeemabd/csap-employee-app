@@ -193,7 +193,9 @@ export type AttendanceLogResp = {
     is_remote: boolean;
     is_working: boolean;
     check_in: string | null;
+    check_in_iso?: string | null;
     check_out: string | null;
+    check_out_iso?: string | null;
     worked_hours: string;
     shift_name: string | null;
     shift_start?: string | null; // "09:00 AM"

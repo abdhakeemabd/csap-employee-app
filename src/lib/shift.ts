@@ -55,23 +55,29 @@ export type LeaveEstimate =
  * Leave time = first check-in + required work + every break taken so far.
  * While checked in that is simply "now + work still left", so it moves later
  * by exactly the length of each break, as the attendance engine counts it.
+ *
+ * Break = time since the first check-in minus time worked. The home API sends only the
+ * last two punches, so the gaps can't be summed from them; this gives the whole day's
+ * break up to now, or up to the last check-out while checked out.
+ * firstInIso: today's first check-in from the attendance log (the punches may not reach it).
  */
-export function estimateLeave(home: HomeResp, plan: ShiftPlan, now: number, updatedAt: number): LeaveEstimate {
+export function estimateLeave(home: HomeResp, plan: ShiftPlan, now: number, updatedAt: number, firstInIso?: string | null): LeaveEstimate {
   const punches = [...home.punches]
     .map((p) => ({ type: p.type, at: toDate(p.time_iso) }))
     .filter((p): p is { type: "IN" | "OUT"; at: Date } => !!p.at)
     .sort((a, b) => a.at.getTime() - b.at.getTime());
-  const firstIn = punches.find((p) => p.type === "IN")?.at;
+  const firstIn = toDate(firstInIso) ?? punches.find((p) => p.type === "IN")?.at;
   if (!firstIn) return { state: "not-started" };
-
-  let breakTaken = 0;
-  for (let i = 0; i < punches.length - 1; i++) {
-    if (punches[i].type === "OUT" && punches[i + 1].type === "IN") breakTaken += differenceInSeconds(punches[i + 1].at, punches[i].at);
-  }
 
   const running = home.is_currently_in;
   const worked = home.total_worked_seconds + (running ? Math.max(0, (now - updatedAt) / 1000) : 0);
   const remaining = Math.max(0, plan.requiredSeconds - worked);
+
+  // Checked out: count up to the last check-out, as worked time stops there too
+  // (otherwise the break would keep growing after leaving for the day).
+  const lastOut = [...punches].reverse().find((p) => p.type === "OUT")?.at;
+  const dayEnd = !running && lastOut ? lastOut.getTime() : now;
+  const breakTaken = Math.max(0, (dayEnd - firstIn.getTime()) / 1000 - worked);
 
   if (running) {
     return { state: "working", firstIn, worked, breakTaken, remaining, leaveAt: new Date(now + remaining * 1000), overtime: Math.max(0, worked - plan.requiredSeconds) };
@@ -79,9 +85,9 @@ export function estimateLeave(home: HomeResp, plan: ShiftPlan, now: number, upda
   return { state: "out", firstIn, worked, breakTaken, remaining, leaveIfBackNow: remaining > 0 ? new Date(now + remaining * 1000) : null };
 }
 
-/** 5400 -> "1h 30m", 600 -> "10m" */
+/** 5400 -> "1h 30m", 600 -> "10m". Whole minutes only, rounded down like the backend's HH:MM. */
 export function dur(seconds: number) {
-  const s = Math.max(0, Math.round(seconds / 60) * 60);
+  const s = Math.max(0, Math.floor(seconds / 60) * 60);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   if (!h) return `${m}m`;

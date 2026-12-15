@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { CalendarCheck2, CalendarX2, Clock3, Hourglass, PlaneTakeoff, Plus, Timer, Wifi } from "lucide-react";
-import { useAttendanceLog, useFeatures, useRemoteRequests } from "@/lib/api/hooks";
+import { useEffect, useState } from "react";
+import { CalendarCheck2, Coffee, CalendarX2, Clock3, Hourglass, PlaneTakeoff, Plus, Timer, Wifi } from "lucide-react";
+import { useAttendanceLog, useFeatures, useHome, useRemoteRequests } from "@/lib/api/hooks";
 import { PageHeader, EmptyState, ErrorState, StatusPill, Surface } from "@/components/shared/page";
 import { MonthPicker, currentYM, type YM } from "@/components/shared/month-picker";
 import { Segmented } from "@/components/shared/segmented";
@@ -12,7 +12,8 @@ import { AttendanceRequestDialog, DeletePunchDialog, PunchRequestDialog, RemoteW
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/client";
-import { clockText, fmtDate } from "@/lib/format";
+import { clockText, fmtDate, toDate } from "@/lib/format";
+import { dur, estimateLeave, shiftPlan } from "@/lib/shift";
 
 type Tab = "log" | "requests" | "remote";
 
@@ -21,6 +22,12 @@ export function AttendanceView() {
   const [tab, setTab] = useState<Tab>("log");
   const q = useAttendanceLog(ym.month, ym.year);
   const remote = useRemoteRequests();
+  const home = useHome();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
   const features = useFeatures();
   const [punchOpen, setPunchOpen] = useState(false);
   const [remoteOpen, setRemoteOpen] = useState(false);
@@ -30,6 +37,18 @@ export function AttendanceView() {
   const d = q.data;
   const s = d?.month_summary;
   const today = d?.today;
+  // The log clears check_out while checked back in: fall back to today's last OUT punch.
+  const lastOutPunch = home.data?.punches
+    .filter((p) => p.type === "OUT")
+    .map((p) => toDate(p.time_iso))
+    .filter((v): v is Date => !!v)
+    .sort((a, b) => b.getTime() - a.getTime())[0];
+  const checkOutText = clockText(today?.check_out) ?? (lastOutPunch ? fmtDate(lastOutPunch, "hh:mm a").toLowerCase() : null);
+  // Total break today: same numbers as the dashboard's leave-time card.
+  const est = home.data && today
+    ? estimateLeave(home.data, shiftPlan(home.data, { start: today.shift_start, end: today.shift_end, name: today.shift_name }), now, home.dataUpdatedAt, today.check_in_iso)
+    : null;
+  const breakText = est && "breakTaken" in est ? dur(est.breakTaken) : null;
   const requestsCount = d?.punch_requests.pending_count ?? 0;
 
   const tabs: { value: Tab; label: string; count?: number }[] = [
@@ -62,9 +81,10 @@ export function AttendanceView() {
                 {today.status_display && <StatusPill status={today.status_display} className="normal-case" />}
                 {today.is_working && <span className="flex items-center gap-1.5 text-[11px] text-success"><span className="size-1.5 animate-pulse rounded-full bg-success" /> Working now</span>}
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Mini label="Check in" value={clockText(today.check_in) ?? "--:--"} />
-                <Mini label="Check out" value={clockText(today.check_out) ?? "--:--"} />
+                <Mini label={today.is_working && checkOutText ? "Last check out" : "Check out"} value={checkOutText ?? "--:--"} />
+                <Mini label="Total break" value={breakText ?? "--"} icon={<Coffee className="size-3 text-warning" />} />
                 <Mini label="Mode" value={today.work_mode || "—"} icon={today.is_remote ? <Wifi className="size-3 text-info" /> : undefined} />
               </div>
             </>

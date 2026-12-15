@@ -19,15 +19,16 @@ export function LeaveTimeCard({ home, updatedAt, loading }: { home?: HomeResp; u
     return () => clearInterval(t);
   }, []);
 
-  // Older backends don't send the shift rules: estimate them from today's shift times instead.
+  // Today's log gives the first check-in (home sends only the last two punches) and, on older
+  // backends without shift rules, the shift times to estimate them from.
   const today = new Date();
-  const log = useAttendanceLog(today.getMonth() + 1, today.getFullYear(), !!home && !home.shift);
+  const log = useAttendanceLog(today.getMonth() + 1, today.getFullYear(), !!home);
   const t = log.data?.today;
 
   if (loading || !home) return null;
 
   const plan = shiftPlan(home, { start: t?.shift_start, end: t?.shift_end, name: t?.shift_name });
-  const est = estimateLeave(home, plan, now, updatedAt);
+  const est = estimateLeave(home, plan, now, updatedAt, t?.check_in_iso);
   if (est.state === "not-started") return null;
 
   const pct = Math.min(100, (("worked" in est ? est.worked : 0) / Math.max(1, plan.requiredSeconds)) * 100);
