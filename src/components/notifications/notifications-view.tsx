@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useMarkRead, useNotifications } from "@/lib/api/hooks";
 import type { NotificationItem, Role } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth";
-import { EmptyState, ErrorState, PageHeader } from "@/components/shared/page";
+import { EmptyState, ErrorState, PageHeader, Surface } from "@/components/shared/page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { errorMessage } from "@/lib/api/client";
@@ -44,11 +44,12 @@ export function iconFor(n: NotificationItem) {
   return BellRing;
 }
 
+/** Tinted chip colour (Figma 15% tint, 300-shade icon) for a notification's status. */
 export function toneFor(status: string) {
   const s = status.toUpperCase();
-  if (s.includes("REJECT") || s.includes("CANCEL")) return "from-orange-400 to-rose-500";
-  if (s.includes("APPROV") || s.includes("PAID")) return "from-fuchsia-500 to-indigo-500";
-  return "from-violet-500 to-purple-700";
+  if (s.includes("REJECT") || s.includes("CANCEL")) return "bg-pink-400/15 text-pink-300";
+  if (s.includes("APPROV") || s.includes("PAID")) return "bg-teal-400/15 text-teal-300";
+  return "bg-violet-400/15 text-violet-300";
 }
 
 export function NotificationsView() {
@@ -58,70 +59,78 @@ export function NotificationsView() {
   const mark = useMarkRead();
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   const unread = q.data?.pages[0]?.unread_count ?? 0;
+  const groups = [
+    { title: "New", list: items.filter((n) => !n.is_read) },
+    { title: "Earlier", list: items.filter((n) => n.is_read) },
+  ].filter((g) => g.list.length > 0);
 
   return (
     <div>
       <PageHeader
-        back
-        title="Notification"
+        title="Notifications"
         subtitle={unread ? `${unread} unread` : "You're all caught up"}
         actions={
           unread > 0 && (
             <Button
-              variant="secondary"
-              className="h-9 rounded-lg px-3 text-xs"
+              variant="pill"
+              size="xl"
               disabled={mark.isPending}
               onClick={() => mark.mutate(undefined, { onSuccess: (r) => toast.success(r.message), onError: (e) => toast.error(errorMessage(e)) })}
             >
-              <CheckCheck /> <span className="hidden sm:inline">Mark all read</span>
+              <CheckCheck strokeWidth={1.75} /> Mark all read
             </Button>
           )
         }
       />
 
       {q.isError && <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />}
-      {q.isLoading && <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>}
+      {q.isLoading && <Surface className="space-y-2.5 p-6">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[76px] rounded-[20px]" />)}</Surface>}
       {q.data && items.length === 0 && <EmptyState title="No notifications" description="Approvals and updates will appear here." icon={<BellRing className="size-6" />} />}
 
-      <div className="divide-y divide-white/[0.05] overflow-hidden rounded-2xl border border-white/[0.06] bg-card/60">
-        {items.map((n, i) => {
-          const Icon = iconFor(n);
-          const href = route(n, role);
-          return (
-            <motion.button
-              key={n.id}
-              type="button"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: Math.min(i, 10) * 0.03 }}
-              onClick={() => {
-                if (!n.is_read) mark.mutate(n.id);
-                if (href) router.push(href);
-              }}
-              className={cn("flex w-full items-start gap-3 px-3.5 py-3 text-left transition-colors hover:bg-white/[0.03] sm:px-5", !n.is_read && "bg-primary/[0.06]")}
-            >
-              <span className={cn("grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-md sm:size-10", toneFor(n.status))}>
-                <Icon className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-start justify-between gap-3">
-                  <span className={cn("truncate text-[13px] font-semibold sm:text-sm", n.is_read && "text-foreground/70")}>{n.title}</span>
-                  <span className="shrink-0 pt-0.5 text-xs text-muted-foreground">{fromNow(n.created_at)}</span>
-                </span>
-                <span className={cn("mt-0.5 line-clamp-2 block text-xs", n.is_read ? "text-muted-foreground" : "text-foreground/85")}>{n.body}</span>
-              </span>
-              <span className="flex flex-col items-center gap-2 self-center">
-                {!n.is_read && <span className="size-2 rounded-full bg-primary shadow-[0_0_10px] shadow-primary" />}
-                {href && <ChevronRight className="size-4 text-muted-foreground" />}
-              </span>
-            </motion.button>
-          );
-        })}
-      </div>
+      {groups.length > 0 && (
+        <Surface className="space-y-6 p-5 sm:p-6">
+          {groups.map((g) => (
+            <section key={g.title} className="space-y-2.5">
+              <h2 className="px-0.5 text-[11px] leading-[14px] font-semibold tracking-[0.08em] text-white/40 uppercase">{g.title}</h2>
+              {g.list.map((n, i) => {
+                const Icon = iconFor(n);
+                const href = route(n, role);
+                return (
+                  <motion.button
+                    key={n.id}
+                    type="button"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(i, 10) * 0.03 }}
+                    onClick={() => {
+                      if (!n.is_read) mark.mutate(n.id);
+                      if (href) router.push(href);
+                    }}
+                    className="tile flex min-h-[76px] w-full items-center gap-3.5 p-4 text-left transition-colors hover:bg-white/[0.06]"
+                  >
+                    <span className={cn("grid size-[42px] shrink-0 place-items-center rounded-xl", toneFor(n.status))}>
+                      <Icon className="size-[18px]" strokeWidth={1.75} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className={cn("truncate text-sm leading-[19px] font-semibold", n.is_read && "text-white/75")}>{n.title}</span>
+                        {!n.is_read && <span className="size-1.5 shrink-0 rounded-full bg-pink-400" />}
+                      </span>
+                      <span className="mt-[3px] line-clamp-2 block text-xs leading-[16px] text-white/50">{n.body}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-white/40">{fromNow(n.created_at)}</span>
+                    {href && <ChevronRight className="size-4 shrink-0 text-white/40" />}
+                  </motion.button>
+                );
+              })}
+            </section>
+          ))}
+        </Surface>
+      )}
 
       {q.hasNextPage && (
         <div className="mt-5 flex justify-center">
-          <Button variant="secondary" className="h-9 rounded-lg px-5 text-xs" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
+          <Button variant="pill" size="xl" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
             {q.isFetchingNextPage && <Loader2 className="animate-spin" />} Load more
           </Button>
         </div>

@@ -217,7 +217,7 @@ function ProfileCard({ p, loading }: { p?: MyProfile; loading: boolean }) {
           </div>
           <div className="min-w-0 rounded-2xl border border-teal-400/15 bg-teal-400/[0.08] p-3.5">
             <p className="text-xs leading-[15px] text-white/55">Employee ID</p>
-            <p className="mt-1 truncate text-[21px] leading-[26px] font-semibold text-teal-300 tabular" title={p?.employee_id}>{p?.employee_id || "—"}</p>
+            <p className="mt-1 truncate text-[21px] leading-[26px] font-semibold text-teal-300 tabular" title={p?.employee_id}>{p?.employee_id?.replace(/^[A-Za-z]+[-\s]*/, "") || "—"}</p>
           </div>
         </div>
 

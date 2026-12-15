@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { motion } from "motion/react";
 import { differenceInCalendarDays, format, isSameDay, startOfDay } from "date-fns";
 import { Coffee, DoorOpen, LogIn, LogOut, MonitorSmartphone, Timer, Trash2, Wifi } from "lucide-react";
+import { requestTitle } from "@/components/requests/format";
 import type { AnyRequest, AttendanceLogEntry, AttendanceLogResp, HomeResp, Holiday, LeaveCard, Payslip, PaymentHistoryItem } from "@/lib/api/types";
 import { SectionTitle, Pill, StatusPill, Surface } from "@/components/shared/page";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -294,8 +295,7 @@ export function RequestsCard({ pending, loading }: { pending: AnyRequest[]; load
         {pending.slice(0, 2).map((r) => (
           <Link key={r.id} href="/requests" className="tile block px-3.5 py-3 transition-colors hover:bg-white/[0.06]">
             <span className="block truncate text-[13px] leading-[17px] font-semibold">
-              {r.title}
-              {r.date_display && ` · ${r.date_display}`}
+              {requestTitle(r)}
             </span>
             <span className="mt-0.5 block truncate text-xs leading-[15px] text-white/50">{REQ_LABEL[r.type]}</span>
           </Link>

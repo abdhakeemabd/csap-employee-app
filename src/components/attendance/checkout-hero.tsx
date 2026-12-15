@@ -4,7 +4,6 @@ import { motion } from "motion/react";
 import { Plus } from "lucide-react";
 import type { AttendanceLogResp } from "@/lib/api/types";
 import type { LeaveEstimate, ShiftPlan } from "@/lib/shift";
-import { dur } from "@/lib/shift";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -67,7 +66,6 @@ export function CheckoutHero({
     const parts = [checkIn ? `Checked in at ${checkIn}` : "Checked in"];
     if (est?.state === "out" && checkOut) parts.push(`checked out at ${checkOut}`);
     if (shiftEnd) parts.push(`shift ends ${shiftEnd}`);
-    if (est && "breakTaken" in est && est.breakTaken >= 60) parts.push(`${dur(est.breakTaken)} break`);
     footer = parts.join(" · ");
   }
 
@@ -136,7 +134,7 @@ export function CheckoutHero({
           </div>
 
           <div className="relative mt-5 flex min-h-12 flex-wrap items-center justify-between gap-3">
-            <p className="min-w-0 flex-1 text-[13px] leading-[17px] text-white/70">{footer}</p>
+            <p className="min-w-0 flex-1 truncate text-[13px] leading-[17px] text-white/70" title={footer}>{footer}</p>
             {canPunch && (
               <Button variant="violet" size="xl" onClick={onPunch} className="px-6">
                 <Plus /> Punch request

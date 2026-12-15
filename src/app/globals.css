@@ -169,7 +169,8 @@
   }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }
-  .tabular { font-variant-numeric: tabular-nums; }
+  /* Kept as a hook for numeric text: the Figma uses Onest's proportional digits (its tabular "1" leaves wide gaps). */
+  .tabular { font-variant-numeric: proportional-nums; }
 }
 
 

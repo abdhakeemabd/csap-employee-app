@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { format } from "date-fns";
 import { CalendarDays, Check, ChevronDown, Clock3, Fingerprint, HandCoins, Plus, Wifi } from "lucide-react";
 import { useFeatures, useRequests } from "@/lib/api/hooks";
+import { requestSubtitle, requestTitle } from "./format";
 import type { AnyRequest, ReqStatus } from "@/lib/api/types";
 import { EmptyState, ErrorState, PageHeader, StatusPill, Surface } from "@/components/shared/page";
 import { currentYM, shiftYM, type YM } from "@/components/shared/month-picker";
@@ -135,21 +136,8 @@ export function RequestsView() {
 
 /* ---------- card ---------- */
 
-function cardTitle(r: AnyRequest) {
-  const base = r.type === "delete_punch" ? r.category || r.title || "Delete punch" : r.title;
-  return r.date_display && !base.includes(r.date_display) ? `${base} · ${r.date_display}` : base;
-}
-
-function cardSubtitle(r: AnyRequest) {
-  const parts: string[] = [];
-  if (r.type === "attendance" || r.type === "delete_punch") {
-    if (r.clock_in && r.clock_in !== "--") parts.push(r.clock_out && r.clock_out !== "--" ? `${r.clock_in} → ${r.clock_out}` : r.clock_in);
-  }
-  if (r.type === "advance_salary" && r.amount) parts.push(r.amount);
-  if (r.type === "remote" && r.total_days) parts.push(r.total_days);
-  if (r.subtitle && !parts.includes(r.subtitle) && r.subtitle !== r.title) parts.push(r.subtitle);
-  return parts.join(" · ") || r.reason || "—";
-}
+const cardTitle = requestTitle;
+const cardSubtitle = requestSubtitle;
 
 function RequestCard({ r, onOpen }: { r: AnyRequest; onOpen: () => void }) {
   return (
