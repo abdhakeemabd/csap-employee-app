@@ -27,16 +27,18 @@ export function PayslipView() {
     <div>
       <PageHeader
         back="/salary"
-        title="Pay Slip"
+        title="Payslip"
         subtitle={p ? `${p.month_name} ${p.payroll_year}` : undefined}
         className="no-print"
         actions={
           p && (
             <>
-              <Button variant="secondary" className="h-9 rounded-lg px-3 text-xs" onClick={() => window.print()}><Printer /> <span className="hidden sm:inline">Print</span></Button>
+              <Button variant="pill" size="xl" className="px-5" onClick={() => window.print()}><Printer strokeWidth={1.75} /> <span className="hidden sm:inline">Print</span></Button>
               {!p.is_estimated && (
                 <Button
-                  className="h-9 rounded-lg px-3 text-xs"
+                  variant="white"
+                  size="xl"
+                  className="px-6"
                   disabled={busy}
                   onClick={async () => {
                     setBusy(true);
@@ -49,7 +51,7 @@ export function PayslipView() {
                     }
                   }}
                 >
-                  {busy ? <Loader2 className="animate-spin" /> : <Download />} <span className="hidden sm:inline">Download PDF</span>
+                  {busy ? <Loader2 className="animate-spin" /> : <Download strokeWidth={1.75} />} <span className="hidden sm:inline">Download PDF</span>
                 </Button>
               )}
             </>
@@ -57,12 +59,12 @@ export function PayslipView() {
         }
       />
 
-      {q.isLoading && <Skeleton className="h-[30rem] rounded-2xl" />}
+      {q.isLoading && <Skeleton className="mx-auto h-[30rem] max-w-3xl rounded-[28px]" />}
       {q.isError && <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />}
 
       {p && (
-        <FadeIn className="print-area mx-auto max-w-3xl overflow-hidden rounded-2xl bg-white text-zinc-800 shadow-2xl shadow-black/40">
-          <div className="bg-hero px-5 py-5 text-white sm:px-8">
+        <FadeIn className="print-area mx-auto max-w-3xl overflow-hidden rounded-[28px] border border-white/[0.08] bg-white text-zinc-800 shadow-2xl shadow-black/40">
+          <div className="bg-hero px-5 py-6 text-white sm:px-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-base font-bold sm:text-lg">{p.company_name}</p>
@@ -109,7 +111,7 @@ export function PayslipView() {
               <p className="text-xs font-semibold tracking-wider text-violet-700 uppercase">Net Salary</p>
               <p className="text-xs text-zinc-500">{p.salary_in_words}</p>
             </div>
-            <p className="text-2xl font-bold text-violet-700 tabular">{sym}{m(p.total_net_pay)}</p>
+            <p className="text-[28px] font-semibold tracking-[-0.02em] text-violet-700 tabular">{sym}{m(p.total_net_pay)}</p>
           </div>
           <p className="px-5 py-3 text-center text-[10px] text-zinc-400 sm:px-8">
             {p.is_estimated

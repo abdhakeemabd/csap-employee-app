@@ -1,16 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins, Syne } from "next/font/google";
+import { Onest } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
-const poppins = Poppins({
-  variable: "--font-sans",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
-
-const syne = Syne({ variable: "--font-display", subsets: ["latin"], weight: ["600", "700", "800"], display: "swap" });
+/** Onest is the typeface of the Figma redesign (measured against its text boxes). */
+const onest = Onest({ variable: "--font-sans", subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "CSAP Suite — Employee", template: "%s · CSAP Suite" },
@@ -28,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f0c16",
+  themeColor: "#09080e",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -37,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${poppins.variable} ${syne.variable} dark h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${onest.variable} dark h-full antialiased`} suppressHydrationWarning>
       <body className="bg-app-glow min-h-full" style={{ ["--font-heading" as string]: "var(--font-sans)" }}>
         <Providers>{children}</Providers>
       </body>

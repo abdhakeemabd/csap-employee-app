@@ -65,7 +65,7 @@ export function InstallBanner() {
             transition={{ delay: 1.2, duration: 0.3 }}
             className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 lg:hidden"
           >
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#1a1524]/95 p-3 shadow-2xl shadow-black/50">
+            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#1a1524] p-3 shadow-2xl shadow-black/50">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/icons/icon-192.png" alt="" className="size-10 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1">

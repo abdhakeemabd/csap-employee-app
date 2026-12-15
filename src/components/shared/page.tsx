@@ -2,28 +2,33 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Inbox, RefreshCw, TriangleAlert } from "lucide-react";
+import { ChevronLeft, Inbox, RefreshCw, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { easeOut } from "@/components/motion";
 
+/**
+ * Figma page header: weekday/date eyebrow (14px), 40px title, 48px pill actions aligned to the title baseline.
+ * `eyebrow` replaces the date; `subtitle` adds a muted line under the title.
+ */
 export function PageHeader({
-  title, subtitle, back, actions, className,
-}: { title: string; subtitle?: React.ReactNode; back?: boolean | string; actions?: React.ReactNode; className?: string }) {
+  title, subtitle, eyebrow, back, actions, className,
+}: { title: string; subtitle?: React.ReactNode; eyebrow?: React.ReactNode; back?: boolean | string; actions?: React.ReactNode; className?: string }) {
   const router = useRouter();
+  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   return (
     <motion.header
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: easeOut }}
-      className={cn("mb-5 flex flex-wrap items-center gap-3", className)}
+      className={cn("mb-7 flex flex-wrap items-end gap-x-3 gap-y-4", className)}
     >
       {back && (
         <Button
-          variant="secondary"
+          variant="pill"
           size="icon"
-          className="size-9 rounded-xl"
+          className="mb-0.5 size-11"
           aria-label="Go back"
           onClick={() => (typeof back === "string" ? router.push(back) : router.back())}
         >
@@ -31,21 +36,23 @@ export function PageHeader({
         </Button>
       )}
       <div className="min-w-[9rem] flex-1">
-        <h1 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">{subtitle}</p>}
+        <p className="text-sm leading-[19px] text-white/55">{eyebrow ?? today}</p>
+        <h1 className="mt-2 truncate text-[32px] leading-[1.1] font-semibold tracking-[-0.02em] sm:text-[40px]">{title}</h1>
+        {subtitle && <p className="mt-1.5 text-sm text-white/55">{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}
     </motion.header>
   );
 }
 
+/** Card title row: 15px semibold title, optional violet "View all"-style link on the right. */
 export function SectionTitle({ title, href, action, className }: { title: string; href?: string; action?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("mb-2.5 flex items-center justify-between gap-2", className)}>
-      <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+    <div className={cn("mb-4 flex items-center justify-between gap-2", className)}>
+      <h2 className="text-[15px] leading-[19px] font-semibold">{title}</h2>
       {href ? (
-        <Link href={href} className="inline-flex items-center gap-0.5 rounded-md text-xs font-medium text-violet-300 transition-colors hover:text-white">
-          View all <ChevronRight className="size-3.5" />
+        <Link href={href} className="rounded-md text-[13px] font-medium text-violet-300 transition-colors hover:text-white">
+          View all
         </Link>
       ) : (
         action
@@ -99,18 +106,19 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry?: (
 }
 
 const TONES = {
-  success: "bg-success/12 text-success ring-success/20",
-  danger: "bg-destructive/12 text-destructive ring-destructive/20",
-  warning: "bg-warning/12 text-warning ring-warning/20",
-  info: "bg-info/12 text-info ring-info/20",
-  primary: "bg-primary/15 text-violet-300 ring-primary/25",
-  muted: "bg-white/5 text-muted-foreground ring-white/10",
+  success: "bg-teal-300/12 text-teal-300",
+  danger: "bg-red-400/12 text-red-300",
+  warning: "bg-amber-300/14 text-amber-300",
+  info: "bg-blue-300/12 text-blue-300",
+  primary: "bg-violet-400/16 text-violet-300",
+  muted: "bg-white/[0.07] text-white/60",
 } as const;
 export type Tone = keyof typeof TONES;
 
+/** Status pill (Figma: 22px high, 9px side padding, 11px medium, sentence case). */
 export function Pill({ tone = "muted", children, className }: { tone?: Tone; children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap ring-1 ring-inset", TONES[tone], className)}>
+    <span className={cn("inline-flex h-[22px] shrink-0 items-center gap-1 rounded-full px-[9px] text-[11px] font-medium whitespace-nowrap", TONES[tone], className)}>
       {children}
     </span>
   );
@@ -128,9 +136,11 @@ export function statusTone(status?: string | null): Tone {
 
 export function StatusPill({ status, className }: { status?: string | null; className?: string }) {
   if (!status) return null;
-  return <Pill tone={statusTone(status)} className={className}>{status.replace(/_/g, " ")}</Pill>;
+  const label = status.replace(/_/g, " ").toLowerCase();
+  return <Pill tone={statusTone(status)} className={className}>{label.charAt(0).toUpperCase() + label.slice(1)}</Pill>;
 }
 
-export function Surface({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("rounded-2xl border border-white/[0.06] bg-card", className)} {...props} />;
+/** Figma "Section" card: translucent, 28px radius, 28px padding (+1px border). `tint` adds the corner glow. */
+export function Surface({ className, tint, ...props }: React.ComponentProps<"div"> & { tint?: "violet" | "pink" | "amber" | "teal" }) {
+  return <div className={cn("surface", tint && `surface-${tint}`, className)} {...props} />;
 }

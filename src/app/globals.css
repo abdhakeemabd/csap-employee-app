@@ -52,41 +52,43 @@
 }
 
 :root {
-  --background: #0f0c16;
-  --foreground: #f5f3fa;
-  --card: #1c1826;
-  --card-foreground: #f5f3fa;
-  --popover: #1f1a2b;
-  --popover-foreground: #f5f3fa;
-  --primary: #8b3dff;
+  /* Figma redesign palette: near-black canvas, translucent cards, Tailwind violet/teal/amber/pink/blue accents. */
+  --font-display: var(--font-sans);
+  --background: #09080e;
+  --foreground: #f4f3f7;
+  --card: #131217;
+  --card-foreground: #f4f3f7;
+  --popover: #17151d;
+  --popover-foreground: #f4f3f7;
+  --primary: #6d28d9;
   --primary-foreground: #ffffff;
-  --secondary: #2a2438;
-  --secondary-foreground: #e9e4f5;
-  --muted: #241f31;
-  --muted-foreground: #9a93ab;
-  --accent: #2d2540;
-  --accent-foreground: #f5f3fa;
-  --destructive: #ff5c72;
-  --success: #34d399;
-  --warning: #fb923c;
-  --info: #60a5fa;
-  --border: rgb(255 255 255 / 0.07);
-  --input: rgb(255 255 255 / 0.09);
-  --ring: #8b3dff;
-  --chart-1: #8b3dff;
-  --chart-2: #34d399;
-  --chart-3: #fb923c;
-  --chart-4: #60a5fa;
-  --chart-5: #f472b6;
+  --secondary: #1d1b22;
+  --secondary-foreground: #e9e7ee;
+  --muted: #1b1a1f;
+  --muted-foreground: #8b8794;
+  --accent: #232129;
+  --accent-foreground: #f4f3f7;
+  --destructive: #f87171;
+  --success: #5eead4;
+  --warning: #fcd34d;
+  --info: #93c5fd;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.1);
+  --ring: #8b5cf6;
+  --chart-1: #a78bfa;
+  --chart-2: #5eead4;
+  --chart-3: #fcd34d;
+  --chart-4: #93c5fd;
+  --chart-5: #f9a8d4;
   --radius: 0.625rem;
-  --sidebar: #15111e;
-  --sidebar-foreground: #f5f3fa;
-  --sidebar-primary: #8b3dff;
+  --sidebar: #0e0d12;
+  --sidebar-foreground: #f4f3f7;
+  --sidebar-primary: #6d28d9;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #241f31;
-  --sidebar-accent-foreground: #f5f3fa;
+  --sidebar-accent: #1b1a1f;
+  --sidebar-accent-foreground: #f4f3f7;
   --sidebar-border: rgb(255 255 255 / 0.06);
-  --sidebar-ring: #8b3dff;
+  --sidebar-ring: #8b5cf6;
 }
 
 @layer base {
@@ -118,17 +120,49 @@
 @layer utilities {
   .bg-hero {
     background:
-      radial-gradient(120% 140% at 0% 0%, #b06bff 0%, transparent 55%),
-      radial-gradient(90% 120% at 100% 100%, #5b21b6 0%, transparent 60%),
-      linear-gradient(135deg, #7c3aed 0%, #6d28d9 50%, #4c1d95 100%);
+      radial-gradient(120% 120% at 0% 0%, #a78bfa 0%, transparent 60%),
+      radial-gradient(90% 120% at 100% 100%, #4c1d95 0%, transparent 65%),
+      linear-gradient(150deg, #8b5cf6 0%, #7c3aed 45%, #5b21b6 100%);
   }
+  /* Page canvas: three soft glows (top-left violet, right teal, centre plum) as in the Figma frames. */
   .bg-app-glow {
     background:
-      radial-gradient(60rem 30rem at 10% -10%, rgb(139 61 255 / 0.16), transparent 60%),
-      radial-gradient(50rem 30rem at 110% 10%, rgb(91 33 182 / 0.14), transparent 60%),
+      radial-gradient(390px 390px at 150px 90px, rgb(139 92 246 / 0.22), transparent 70%),
+      radial-gradient(340px 340px at calc(100% - 140px) 420px, rgb(45 212 191 / 0.07), transparent 70%),
+      radial-gradient(320px 320px at 50% 630px, rgb(236 72 153 / 0.05), transparent 70%),
       var(--background);
+    background-attachment: fixed;
   }
-  .glass { background: rgb(28 24 38 / 0.72); backdrop-filter: blur(18px) saturate(140%); }
+  /* Cards ("Section" in Figma): translucent, 28px radius, hairline border. */
+  .surface {
+    border-radius: 28px;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.025));
+    backdrop-filter: blur(20px);
+  }
+  .surface-violet { background: radial-gradient(120% 90% at 0% 0%, rgb(139 92 246 / 0.16), transparent 60%), linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.025)); }
+  .surface-pink { background: radial-gradient(120% 90% at 0% 0%, rgb(236 72 153 / 0.11), transparent 60%), linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.025)); }
+  .surface-amber { background: radial-gradient(120% 90% at 0% 0%, rgb(252 211 77 / 0.13), transparent 60%), linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.025)); }
+  .surface-teal { background: radial-gradient(120% 90% at 0% 0%, rgb(94 234 212 / 0.14), transparent 60%), linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.025)); }
+  /* Rows/tiles inside cards. */
+  .tile { border-radius: 16px; border: 1px solid rgb(255 255 255 / 0.07); background: rgb(255 255 255 / 0.035); }
+  /* Primary violet pill button with glow ("New request"). */
+  .btn-violet {
+    background: linear-gradient(180deg, #7c3aed, #5b21b6);
+    box-shadow: 0 8px 28px -6px rgb(124 58 237 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  }
+  /* Floating menus and popovers: opaque so page content never shows through. */
+  .glass {
+    background: linear-gradient(180deg, #1c1a23, #16141c);
+    box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  }
+  /* Floating bottom dock. */
+  .dock {
+    background: linear-gradient(180deg, #241d36, #16131f);
+    border: 1px solid rgb(255 255 255 / 0.09);
+    backdrop-filter: blur(24px) saturate(150%);
+    box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
   .text-gradient {
     background: linear-gradient(90deg, #fff 0%, #d8c3ff 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -137,6 +171,33 @@
   .no-scrollbar { scrollbar-width: none; }
   .tabular { font-variant-numeric: tabular-nums; }
 }
+
+
+/* Flip tiles (pqina Flip plugin, themed to the Figma split-flap tiles). See components/shared/flip-tile.tsx. */
+/* Unlayered on purpose: the plugin CSS is unlayered, so layered rules would lose to it. */
+.csap-flip { container-type: size; }
+.csap-flip-hero { width: 100%; max-width: 124px; aspect-ratio: 124 / 104; margin-inline: auto; }
+.csap-flip-hero .tick, .csap-flip-hero .csap-flip-fallback { font-size: 48cqw; }
+.csap-flip-widget { width: 60px; height: 58px; font-size: 27px; }
+.csap-flip .tick { position: absolute; inset: 0; line-height: 100cqh; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
+.csap-flip .tick [data-view] { display: block; width: 100%; height: 100%; }
+.csap-flip .tick-flip {
+  display: block; width: 100%; height: 100%; margin: 0; min-width: 0;
+  border-radius: 14px; letter-spacing: -0.02em; text-indent: 0;
+}
+.csap-flip-widget .tick-flip { border-radius: 10px; }
+.csap-flip .tick-flip * { letter-spacing: -0.02em; text-indent: 0; }
+.csap-flip .tick-flip-spacer { line-height: 100cqh; }
+.csap-flip .tick-flip-panel { color: #fff; background-color: #1d1a24; }
+.csap-flip .tick-flip-front.tick-flip-panel, .csap-flip .tick-flip-panel-front { background-image: linear-gradient(180deg, #2a2733, #1f1c26); }
+.csap-flip .tick-flip-back.tick-flip-panel, .csap-flip .tick-flip-panel-back { background-image: linear-gradient(180deg, #1b1921, #141219); }
+.csap-flip .tick-flip-shadow { box-shadow: 0 14px 30px -10px rgb(0 0 0 / 0.6); }
+.csap-flip-widget .tick-flip-shadow { box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.7); }
+.csap-flip-fallback { display: grid; place-items: center; height: 100%; border-radius: 14px; background: linear-gradient(180deg, #2a2733 50%, #1b1921 50%); font-weight: 700; color: #fff; }
+.csap-flip-widget .csap-flip-fallback { border-radius: 10px; }
+.csap-flip-hinge { position: absolute; inset-inline: 0; top: calc(50% - 1px); height: 2px; background: rgb(0 0 0 / 0.55); z-index: 5; pointer-events: none; }
+.csap-flip-nub { position: absolute; top: calc(50% - 10px); width: 7px; height: 20px; border-radius: 2px; background: linear-gradient(180deg, #6b6475, #3d3845); z-index: 5; }
+.csap-flip-widget .csap-flip-nub { top: calc(50% - 6px); width: 5px; height: 12px; border-radius: 9999px; background: rgb(255 255 255 / 0.25); }
 
 @media print {
   html, body { background: #fff !important; }
