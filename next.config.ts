@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
  * The Django backend sends no CORS headers, so the browser talks to this Next.js
  * server and these rewrites forward the calls to Django on the same origin.
  */
-const API_ORIGIN = (process.env.CSAP_API_ORIGIN ?? "https://app.codesap.com").replace(/\/$/, "");
+const API_ORIGIN = (process.env.CSAP_API_ORIGIN ?? "https://app.csapsuite.com").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   reactCompiler: true,

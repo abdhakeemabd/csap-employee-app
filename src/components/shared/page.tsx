@@ -16,7 +16,8 @@ export function PageHeader({
   title, subtitle, eyebrow, back, actions, className,
 }: { title: string; subtitle?: React.ReactNode; eyebrow?: React.ReactNode; back?: boolean | string; actions?: React.ReactNode; className?: string }) {
   const router = useRouter();
-  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const d = new Date();
+  const today = `${d.toLocaleDateString("en-GB", { weekday: "long" })}, ${d.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
   return (
     <motion.header
       initial={{ opacity: 0, y: -8 }}

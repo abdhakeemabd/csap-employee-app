@@ -219,6 +219,7 @@ function HolidayTile({ h, index, highlight, selected, onClick }: { h: Row; index
         "surface flex min-h-[110px] w-full items-center gap-4 rounded-[22px]! p-5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-violet-400/40",
         highlight && "surface-teal border-teal-300/35! shadow-[0_0_32px_-12px_rgb(94_234_212/0.45)]",
         selected && !highlight && "border-pink-300/35!",
+        past && !highlight && !selected && "opacity-50 hover:opacity-80",
       )}
     >
       <span

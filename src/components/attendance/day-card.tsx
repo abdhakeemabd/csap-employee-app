@@ -45,7 +45,7 @@ export function DayCard({ entry, defaultOpen, index, inProgress, liveWorked, can
   });
   const checkIn = clock12(entry.first_in);
   const checkOut = inProgress ? null : clock12(entry.last_out);
-  const worked = liveWorked != null ? secondsText(liveWorked) : !checkIn && /^0+:00$/.test(entry.worked_hours) ? "—" : hoursText(entry.worked_hours);
+  const worked = liveWorked != null ? secondsText(liveWorked) : !checkIn && /^0+:00$/.test(entry.worked_hours) ? "–" : /\d/.test(entry.worked_hours) ? hoursText(entry.worked_hours) : "–";
   const dateText = fmtDate(entry.date, "EEE, d MMM");
 
   return (
@@ -70,11 +70,11 @@ export function DayCard({ entry, defaultOpen, index, inProgress, liveWorked, can
             {(entry.is_remote_work || /remote/i.test(entry.work_mode)) && <Wifi className="size-3.5 shrink-0 text-blue-300" aria-label="Remote" />}
           </span>
           <span className="block truncate text-xs leading-[15px] text-white/50 sm:hidden">
-            {checkIn ?? "—"} – {checkOut ?? "—"} · {worked}
+            {checkIn ?? "–"} – {checkOut ?? "–"} · {worked}
           </span>
         </span>
-        <span className="hidden truncate text-sm leading-[18px] text-white/60 tabular sm:block">{checkIn ?? "—"}</span>
-        <span className="hidden truncate text-sm leading-[18px] text-white/60 tabular sm:block">{checkOut ?? "—"}</span>
+        <span className="hidden truncate text-sm leading-[18px] text-white/60 tabular sm:block">{checkIn ?? "–"}</span>
+        <span className="hidden truncate text-sm leading-[18px] text-white/60 tabular sm:block">{checkOut ?? "–"}</span>
         <span className="hidden truncate text-sm leading-[18px] font-semibold tabular sm:block">{worked}</span>
         <span className="min-w-0">
           {inProgress ? (

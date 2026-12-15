@@ -101,7 +101,7 @@ export function NotificationBell() {
                     !n.is_read && "bg-primary/[0.06]",
                   )}
                 >
-                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white", toneFor(n.status))}>
+                  <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", toneFor(n.status))}>
                     <Icon className="size-3.5" />
                   </span>
                   <span className="min-w-0 flex-1">
