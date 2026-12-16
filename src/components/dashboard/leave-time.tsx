@@ -9,7 +9,7 @@ import { useAttendanceLog } from "@/lib/api/hooks";
 import { dur, estimateLeave, shiftPlan } from "@/lib/shift";
 import { cn } from "@/lib/utils";
 
-const t12 = (d: Date) => format(d, "hh:mm a");
+const t12 = (d: Date) => format(d, "h:mm a");
 
 /** "You can leave at …" — first check-in + required work + breaks taken. Shown only after today's check-in. */
 export function LeaveTimeCard({ home, updatedAt, loading }: { home?: HomeResp; updatedAt: number; loading: boolean }) {

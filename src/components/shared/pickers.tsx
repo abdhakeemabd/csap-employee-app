@@ -22,6 +22,7 @@ export function DateField({
   const [open, setOpen] = useState(false);
   const selected = toDay(value);
   const [month, setMonth] = useState<Date>(() => selected ?? new Date());
+  const popup = useRef<HTMLDivElement>(null);
 
   return (
     <Popover
@@ -35,7 +36,13 @@ export function DateField({
         <span className={cn("min-w-0 flex-1 truncate", !selected && "text-muted-foreground")}>{selected ? format(selected, "dd MMM yyyy") : placeholder}</span>
         <CalendarDays className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={6} className="w-[19rem] rounded-2xl border border-white/10 bg-popover p-3 shadow-2xl shadow-black/60">
+      <PopoverContent
+        ref={popup}
+        // APG date picker: opening puts focus on the selected date (or today), ready for arrow keys.
+        initialFocus={() => popup.current?.querySelector<HTMLElement>('[data-day][tabindex="0"]') ?? true}
+        align="start"
+        sideOffset={6}
+        className="w-[19rem] rounded-2xl border border-white/10 bg-popover p-3 shadow-2xl shadow-black/60">
         <MonthGrid
           month={month}
           onMonthChange={setMonth}
@@ -65,23 +72,34 @@ export function DateField({
   );
 }
 
-/* ---------------- time (analog clock dial) ---------------- */
+/* ---------------- time (Material-style dial, 12-hour with AM/PM) ---------------- */
 function splitTime(v: string) {
   const [h24, m] = (v || format(new Date(), "HH:mm")).split(":").map(Number);
   return { h: h24 % 12 || 12, m: m || 0, pm: h24 >= 12 };
 }
 const to24 = (h: number, m: number, pm: boolean) => `${String((h % 12) + (pm ? 12 : 0)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
+/** Trigger shows "9:30" with an AM/PM tag; the dial opens in a modal. */
 export function TimeField({
   value, onChange, placeholder = "Select time", title = "Select Time", onClear,
 }: { value: string; onChange: (v: string) => void; placeholder?: string; title?: string; onClear?: () => void }) {
   const [open, setOpen] = useState(false);
-  const label = value ? format(parse(value, "HH:mm", new Date()), "hh:mm a") : null;
+  const t = value ? splitTime(value) : null;
   return (
     <>
       <div className="relative">
-        <button type="button" className={fieldCls} onClick={() => setOpen(true)} aria-haspopup="dialog">
-          <span className={cn("min-w-0 flex-1 truncate tabular", !label && "text-muted-foreground")}>{label ?? placeholder}</span>
+        <button type="button" className={fieldCls} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t ? `${title}: ${t.h}:${pad2(t.m)} ${t.pm ? "PM" : "AM"}` : title}>
+          {t ? (
+            <span className="flex min-w-0 flex-1 items-center gap-1.5">
+              <span className="font-medium tabular">{t.h}:{pad2(t.m)}</span>
+              <span className={cn("rounded-md px-1.5 py-px text-[10px] leading-4 font-semibold tracking-wide", t.pm ? "bg-indigo-400/15 text-indigo-200" : "bg-amber-300/15 text-amber-200")}>
+                {t.pm ? "PM" : "AM"}
+              </span>
+            </span>
+          ) : (
+            <span className="min-w-0 flex-1 truncate text-muted-foreground">{placeholder}</span>
+          )}
           {!(onClear && value) && <Clock3 className="size-4 shrink-0 text-muted-foreground" />}
         </button>
         {onClear && value && (
@@ -102,6 +120,8 @@ const C = DIAL / 2;
 const R = 96;
 const HOUR_NUMS = Array.from({ length: 12 }, (_, i) => i + 1);
 const MINUTE_NUMS = Array.from({ length: 12 }, (_, i) => i * 5);
+/** Server and browser trig can differ in the last digits; rounding keeps hydration clean. */
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function ClockPicker({ value, onConfirm, onCancel }: { value: string; onConfirm: (v: string) => void; onCancel: () => void }) {
   const init = splitTime(value);
@@ -111,6 +131,8 @@ function ClockPicker({ value, onConfirm, onCancel }: { value: string; onConfirm:
   const [mode, setMode] = useState<"hour" | "minute">("hour");
   const [drag, setDrag] = useState(false);
   const dial = useRef<HTMLDivElement>(null);
+  // Digits typed on the keyboard ("9", "30"…): hour first, then minutes.
+  const typed = useRef("");
 
   const deg = mode === "hour" ? (h % 12) * 30 : m * 6;
   const onNumber = mode === "hour" || m % 5 === 0;
@@ -128,24 +150,76 @@ function ClockPicker({ value, onConfirm, onCancel }: { value: string; onConfirm:
     }
   }
 
-  const seg = (active: boolean) =>
-    cn("rounded-xl px-3 py-1 tabular transition-colors", active ? "bg-primary/20 text-white ring-1 ring-primary/50" : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground");
+  function setNow() {
+    const n = splitTime(format(new Date(), "HH:mm"));
+    setH(n.h); setM(n.m); setPm(n.pm); setMode("minute");
+  }
+
+  function onKey(e: React.KeyboardEvent) {
+    const k = e.key.toLowerCase();
+    if (k === "a" || k === "p") { setPm(k === "p"); return; }
+    if (k === "enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); onConfirm(to24(h, m, pm)); return; }
+    if (!/^\d$/.test(k)) return;
+    e.preventDefault();
+    const next = typed.current + k;
+    if (mode === "hour") {
+      const n = Number(next);
+      if (next.length === 2 && n > 12) {
+        // "1" then "5": the hour was 1 and the 5 starts the minutes.
+        setMode("minute"); setM(Number(k)); typed.current = k;
+        return;
+      }
+      if (n >= 1 && n <= 12) setH(n);
+      // "1" may still become 10-12; anything else is a full hour.
+      if (next.length >= 2 || n > 1) { typed.current = ""; setMode("minute"); } else typed.current = next;
+    } else {
+      const n = Number(next);
+      if (n <= 59) setM(n);
+      typed.current = next.length >= 2 || n > 5 ? "" : next;
+    }
+  }
+
+  const tile = (active: boolean) =>
+    cn(
+      "grid h-[72px] w-[84px] place-items-center rounded-2xl text-[44px] leading-none font-semibold tabular transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/70",
+      active ? "bg-primary/20 text-violet-100 ring-2 ring-primary/60" : "bg-white/[0.05] text-white/75 hover:bg-white/[0.08]",
+    );
 
   return (
-    <div className="select-none">
-      {/* digital readout: tap a part to edit it */}
-      <div className="flex items-center justify-center gap-3">
-        <div className="flex items-center text-[2.6rem] leading-none font-semibold">
-          <button type="button" className={seg(mode === "hour")} onClick={() => setMode("hour")} aria-label="Edit hours">{String(h).padStart(2, "0")}</button>
-          <span className="px-0.5 text-muted-foreground">:</span>
-          <button type="button" className={seg(mode === "minute")} onClick={() => setMode("minute")} aria-label="Edit minutes">{String(m).padStart(2, "0")}</button>
+    <div className="select-none" onKeyDown={onKey}>
+      {/* readout: hour · minute · AM/PM */}
+      <div className="flex items-start justify-center gap-2">
+        <div className="flex flex-col items-center gap-1.5">
+          <button type="button" className={tile(mode === "hour")} onClick={() => { typed.current = ""; setMode("hour"); }} aria-label={`Hour ${h}`} aria-pressed={mode === "hour"}>
+            {pad2(h)}
+          </button>
+          <span className="text-[11px] text-muted-foreground">Hour</span>
         </div>
-        <div className="flex flex-col overflow-hidden rounded-xl border border-white/10 text-xs font-semibold" role="radiogroup" aria-label="AM or PM">
-          {(["AM", "PM"] as const).map((x) => {
+        <span className="grid h-[72px] place-items-center text-[40px] leading-none font-semibold text-white/40">:</span>
+        <div className="flex flex-col items-center gap-1.5">
+          <button type="button" className={tile(mode === "minute")} onClick={() => { typed.current = ""; setMode("minute"); }} aria-label={`Minute ${m}`} aria-pressed={mode === "minute"}>
+            {pad2(m)}
+          </button>
+          <span className="text-[11px] text-muted-foreground">Minute</span>
+        </div>
+        <div role="radiogroup" aria-label="AM or PM" className="ml-1 flex h-[72px] w-[58px] flex-col overflow-hidden rounded-2xl border border-white/12 bg-white/[0.03]">
+          {(["AM", "PM"] as const).map((x, i) => {
             const on = (x === "PM") === pm;
             return (
-              <button key={x} type="button" role="radio" aria-checked={on} onClick={() => setPm(x === "PM")} className={cn("px-3 py-1.5 transition-colors", on ? "bg-primary text-white" : "text-muted-foreground hover:bg-white/[0.06]")}>
-                {x}
+              <button
+                key={x}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setPm(x === "PM")}
+                className={cn(
+                  "relative flex-1 text-[13px] font-semibold tracking-wide transition-colors outline-none focus-visible:bg-white/[0.08]",
+                  i === 1 && "border-t border-white/12",
+                  on ? "text-white" : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
+                )}
+              >
+                {on && <motion.span layoutId="ampm-thumb" className="absolute inset-0 bg-primary" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+                <span className="relative">{x}</span>
               </button>
             );
           })}
@@ -161,6 +235,7 @@ function ClockPicker({ value, onConfirm, onCancel }: { value: string; onConfirm:
         aria-valuemin={mode === "hour" ? 1 : 0}
         aria-valuemax={mode === "hour" ? 12 : 59}
         aria-valuenow={mode === "hour" ? h : m}
+        aria-valuetext={`${h}:${pad2(m)} ${pm ? "PM" : "AM"}`}
         onKeyDown={(e) => {
           const d = e.key === "ArrowUp" || e.key === "ArrowRight" ? 1 : e.key === "ArrowDown" || e.key === "ArrowLeft" ? -1 : 0;
           if (!d) return;
@@ -171,7 +246,7 @@ function ClockPicker({ value, onConfirm, onCancel }: { value: string; onConfirm:
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setDrag(true); pick(e.clientX, e.clientY, false); }}
         onPointerMove={(e) => { if (drag) pick(e.clientX, e.clientY, false); }}
         onPointerUp={(e) => { setDrag(false); pick(e.clientX, e.clientY, true); }}
-        className="relative mx-auto mt-5 cursor-pointer touch-none rounded-full bg-white/[0.04] ring-1 ring-white/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+        className="relative mx-auto mt-5 cursor-pointer touch-none rounded-full bg-white/[0.045] ring-1 ring-white/[0.07] outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
         style={{ width: DIAL, height: DIAL }}
       >
         {/* hand */}
@@ -180,11 +255,11 @@ function ClockPicker({ value, onConfirm, onCancel }: { value: string; onConfirm:
           style={{ height: R, width: 2, marginLeft: -1, marginTop: -R, transform: `rotate(${deg}deg)` }}
         >
           <div className="h-full w-full bg-primary" />
-          <div className={cn("absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-lg shadow-primary/50", onNumber ? "size-9" : "size-9 ring-4 ring-primary/30")} style={{ top: 0 }}>
+          <div className={cn("absolute left-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-lg shadow-primary/40", !onNumber && "ring-4 ring-primary/25")} style={{ top: 0 }}>
             {!onNumber && <span className="absolute top-1/2 left-1/2 size-1.5 -translate-1/2 rounded-full bg-white" />}
           </div>
         </div>
-        <span className="absolute top-1/2 left-1/2 size-2 -translate-1/2 rounded-full bg-primary" />
+        <span className="absolute top-1/2 left-1/2 size-2.5 -translate-1/2 rounded-full bg-primary ring-4 ring-primary/20" />
 
         {/* numbers */}
         <AnimatePresence mode="popLayout" initial={false}>
@@ -195,10 +270,10 @@ function ClockPicker({ value, onConfirm, onCancel }: { value: string; onConfirm:
               return (
                 <span
                   key={n}
-                  className={cn("absolute grid size-9 -translate-1/2 place-items-center text-sm tabular transition-colors", active ? "font-semibold text-white" : "text-foreground/80")}
-                  style={{ left: C + R * Math.sin(a), top: C - R * Math.cos(a) }}
+                  className={cn("absolute grid size-10 -translate-1/2 place-items-center text-[15px] tabular transition-colors", active ? "font-semibold text-white" : "text-foreground/80")}
+                  style={{ left: round2(C + R * Math.sin(a)), top: round2(C - R * Math.cos(a)) }}
                 >
-                  {mode === "hour" ? n : String(n).padStart(2, "0")}
+                  {mode === "hour" ? n : pad2(n)}
                 </span>
               );
             })}
@@ -206,20 +281,23 @@ function ClockPicker({ value, onConfirm, onCancel }: { value: string; onConfirm:
         </AnimatePresence>
       </div>
 
-      <p className="mt-3 text-center text-[11px] text-muted-foreground">
-        {mode === "hour" ? "Tap or drag to pick the hour" : "Tap or drag to pick the minutes"}
-      </p>
+      <div className="mt-3 flex items-center justify-between">
+        <button type="button" onClick={setNow} className="rounded-lg px-2 py-1 text-xs font-medium text-violet-300 transition-colors hover:bg-white/[0.05]">
+          Now
+        </button>
+        <p className="text-[11px] text-muted-foreground">{mode === "hour" ? "Pick the hour" : "Pick the minutes"} · or type it</p>
+      </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button type="button" onClick={onCancel} className="h-10 rounded-xl border border-white/10 text-sm font-medium text-muted-foreground transition-colors hover:bg-white/[0.05] hover:text-foreground">
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" onClick={onCancel} className="h-11 rounded-xl border border-white/10 text-sm font-medium text-muted-foreground transition-colors hover:bg-white/[0.05] hover:text-foreground">
           Cancel
         </button>
         <button
           type="button"
           onClick={() => onConfirm(to24(h, m, pm))}
-          className="h-10 rounded-xl bg-primary text-sm font-semibold text-white shadow-md shadow-primary/30 transition-colors hover:bg-primary/90 active:scale-[0.99]"
+          className="h-11 rounded-xl bg-primary text-sm font-semibold text-white shadow-md shadow-primary/30 transition-colors hover:bg-primary/90 active:scale-[0.99]"
         >
-          Confirm Time
+          Set {h}:{pad2(m)} {pm ? "PM" : "AM"}
         </button>
       </div>
     </div>

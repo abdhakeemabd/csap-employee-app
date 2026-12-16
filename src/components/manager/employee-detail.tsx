@@ -18,7 +18,7 @@ import { ProxyAdvanceDialog, ProxyAttendanceDialog, ProxyDeletePunchDialog, Prox
 import { useEmployeeDetail, useManagerFeatures } from "@/lib/api/manager-hooks";
 import type { AttendanceLogEntry, EmployeeDetail } from "@/lib/api/manager-types";
 import { errorMessage } from "@/lib/api/client";
-import { hhmm, money } from "@/lib/format";
+import { clockText, hhmm, money } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Tab = "attendance" | "leave" | "salary";
@@ -196,11 +196,11 @@ function Today({ d }: { d?: EmployeeDetail }) {
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-background/50 py-2.5">
                 <p className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground"><LogIn className="size-3 text-success" />In</p>
-                <p className="mt-0.5 text-sm font-semibold tabular">{t.check_in ?? "--:--"}</p>
+                <p className="mt-0.5 text-sm font-semibold tabular">{clockText(t.check_in) ?? "--:--"}</p>
               </div>
               <div className="rounded-xl bg-background/50 py-2.5">
                 <p className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground"><LogOut className="size-3 text-destructive" />Out</p>
-                <p className="mt-0.5 text-sm font-semibold tabular">{t.check_out ?? "--:--"}</p>
+                <p className="mt-0.5 text-sm font-semibold tabular">{clockText(t.check_out) ?? "--:--"}</p>
               </div>
               <div className="rounded-xl bg-background/50 py-2.5">
                 <p className="text-[11px] text-muted-foreground">Worked</p>

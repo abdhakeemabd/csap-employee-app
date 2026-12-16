@@ -1,4 +1,15 @@
 import type { NextConfig } from "next";
+import dns from "node:dns";
+import net from "node:net";
+
+/**
+ * The API host publishes an IPv6 address, but IPv6 is often unroutable (WSL, many ISPs). Node gives
+ * each address only 250ms before trying the next, so a slow IPv4 connect is dropped for the dead IPv6
+ * one and the proxied call fails ("Failed to proxy … AggregateError") or the login hangs until retry.
+ * Try IPv4 first and give it time to connect; IPv6 stays as the fallback.
+ */
+dns.setDefaultResultOrder("ipv4first");
+net.setDefaultAutoSelectFamilyAttemptTimeout(2000);
 
 /**
  * The Django backend sends no CORS headers, so the browser talks to this Next.js

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { isSameDay } from "date-fns";
+import { addDays, format, isSameDay, startOfDay } from "date-fns";
 import { CalendarPlus, ChevronDown, Clock3, Fingerprint, HandCoins, ListChecks, Plus, Wifi } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -43,6 +43,7 @@ export function Dashboard() {
   const log = useAttendanceLog(ym.m, ym.y);
   const prevLog = useAttendanceLog(ym.pm, ym.py);
   const leave = useLeaveData(ym.m, ym.y);
+  const prevLeave = useLeaveData(ym.pm, ym.py);
   const requests = useRequests(ym.y, ym.m, "PENDING");
   const slip = usePayslip();
   const finance = useFinancialHistory();
@@ -53,6 +54,23 @@ export function Dashboard() {
     () => [...(prevLog.data?.attendance_log.entries ?? []), ...(log.data?.attendance_log.entries ?? [])],
     [log.data, prevLog.data],
   );
+  // Days taken as leave: the ERP can leave a leave day's attendance status as PRESENT/PENDING.
+  const leaveDays = useMemo(() => {
+    const set = new Set<string>();
+    const add = (from: string, to: string) => {
+      const a = toDate(from);
+      const b = toDate(to) ?? a;
+      if (!a || !b || b < a) return;
+      for (let x = startOfDay(a); x <= b; x = addDays(x, 1)) set.add(format(x, "yyyy-MM-dd"));
+    };
+    for (const q of [leave.data, prevLeave.data]) {
+      for (const l of [...(q?.upcoming ?? []), ...(q?.completed ?? [])]) {
+        if (l.status !== "REJECTED" && l.status !== "CANCELLED") add(l.from_date, l.to_date);
+      }
+    }
+    for (const l of d?.upcoming_leaves ?? []) add(l.from_date, l.to_date);
+    return set;
+  }, [leave.data, prevLeave.data, d]);
   const todayEntry = useMemo(() => {
     const t = new Date();
     return log.data?.attendance_log.entries.find((e) => {
@@ -149,6 +167,7 @@ export function Dashboard() {
         <div className={cn(row, "lg:grid-cols-[508fr_403fr_297fr]")}>
           <HoursWorkedCard
             entries={entries}
+            leaveDays={leaveDays}
             todaySeconds={d?.total_worked_seconds ?? 0}
             requiredSeconds={plan.requiredSeconds}
             loading={log.isLoading}

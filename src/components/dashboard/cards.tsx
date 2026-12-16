@@ -143,8 +143,15 @@ const hoursOf = (v?: string | null) => {
 };
 
 export function HoursWorkedCard({
-  entries, todaySeconds, requiredSeconds, loading,
-}: { entries: AttendanceLogEntry[]; todaySeconds: number; requiredSeconds: number; loading: boolean }) {
+  entries, leaveDays, todaySeconds, requiredSeconds, loading,
+}: {
+  entries: AttendanceLogEntry[];
+  /** "yyyy-MM-dd" days covered by a leave application (not rejected/cancelled). */
+  leaveDays: Set<string>;
+  todaySeconds: number;
+  requiredSeconds: number;
+  loading: boolean;
+}) {
   const now = useNow(60_000);
   const target = requiredSeconds / 3600;
   const days = useMemo(() => {
@@ -152,17 +159,26 @@ export function HoursWorkedCard({
     return entries
       .map((e) => ({ e, d: toDate(e.date) }))
       .filter((x): x is { e: AttendanceLogEntry; d: Date } => !!x.d && (!today || x.d <= today))
-      .filter(({ e, d }) => (today && isSameDay(d, today)) || (WORKED_STATUSES.has(e.status) && hoursOf(e.worked_hours) > 0))
+      .map((x) => {
+        const isToday = !!today && isSameDay(x.d, today);
+        const h = isToday ? Math.max(todaySeconds / 3600, hoursOf(x.e.worked_hours)) : hoursOf(x.e.worked_hours);
+        // A leave day is a leave day even when the ERP left its status as PRESENT/PENDING.
+        const onLeave = x.e.status === "ON_LEAVE" || (leaveDays.has(format(x.d, "yyyy-MM-dd")) && !(isToday && h > 0));
+        return { ...x, isToday, h, onLeave };
+      })
+      .filter((x) => x.isToday || x.onLeave || (WORKED_STATUSES.has(x.e.status) && x.h > 0))
       .sort((a, b) => a.d.getTime() - b.d.getTime())
       .slice(-10)
-      .map(({ e, d }) => {
-        const isToday = !!today && isSameDay(d, today);
-        const h = isToday ? Math.max(todaySeconds / 3600, hoursOf(e.worked_hours)) : hoursOf(e.worked_hours);
-        const kind: Kind = isToday ? "today" : e.status === "LATE" ? "late" : e.status === "HALF_DAY" || e.status === "UNDER_TIME" || h < target ? "short" : "ontime";
-        return { key: e.date, label: format(d, "d"), h, kind, title: `${e.date_display || format(d, "d MMM")}: ${dur(h * 3600)} · ${e.status_display}` };
+      .map(({ e, d, isToday, h, onLeave }) => {
+        const kind: Kind = onLeave
+          ? "leave"
+          : isToday ? "today" : e.status === "LATE" ? "late" : e.status === "HALF_DAY" || e.status === "UNDER_TIME" || h < target ? "short" : "ontime";
+        const what = onLeave ? (h > 0 ? `Leave · ${dur(h * 3600)} worked` : "Leave") : `${dur(h * 3600)} · ${e.status_display}`;
+        return { key: e.date, label: format(d, "d"), h, kind, title: `${e.date_display || format(d, "d MMM")}: ${what}` };
       });
-  }, [entries, now, todaySeconds, target]);
-  const scale = Math.max(target * 1.06, ...days.map((d) => d.h), 1);
+  }, [entries, leaveDays, now, todaySeconds, target]);
+  const scale = Math.max(target * 1.06, ...days.filter((d) => d.kind !== "leave").map((d) => d.h), 1);
+  const hasLeave = days.some((d) => d.kind === "leave");
   const hasShort = days.some((d) => d.kind === "short");
 
   return (
@@ -171,7 +187,7 @@ export function HoursWorkedCard({
         <div>
           <h2 className="text-[15px] leading-[19px] font-semibold">Hours worked</h2>
           <p className="mt-1 text-[13px] leading-[17px] text-white/50">
-            Last {days.length || 10} working days · target {dur(requiredSeconds)}
+            Last {days.length || 10} days · target {dur(requiredSeconds)}
           </p>
         </div>
         <Link href="/attendance" className="text-[13px] leading-[17px] font-medium text-violet-300 transition-colors hover:text-white">
@@ -191,7 +207,8 @@ export function HoursWorkedCard({
                   <motion.div
                     className={cn("w-full rounded-[10px]", BAR[d.kind])}
                     initial={{ height: 0 }}
-                    animate={{ height: `${Math.max(4, (Math.min(d.h, scale) / scale) * 100)}%` }}
+                    // Leave bars stand at the target line so the day reads as covered, not as zero hours.
+                    animate={{ height: `${d.kind === "leave" ? (target / scale) * 100 : Math.max(4, (Math.min(d.h, scale) / scale) * 100)}%` }}
                     transition={{ duration: 0.7, delay: i * 0.03, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </div>
@@ -206,16 +223,18 @@ export function HoursWorkedCard({
         <Legend cls={BAR.late}>Late</Legend>
         <Legend cls={BAR.today}>Today</Legend>
         {hasShort && <Legend cls={BAR.short}>Short</Legend>}
+        {hasLeave && <Legend cls={BAR.leave}>Leave</Legend>}
       </div>
     </Surface>
   );
 }
-type Kind = "ontime" | "late" | "today" | "short";
+type Kind = "ontime" | "late" | "today" | "short" | "leave";
 const BAR: Record<Kind, string> = {
   ontime: "bg-gradient-to-b from-violet-300 to-violet-500",
   late: "bg-gradient-to-b from-amber-200 to-amber-300",
   today: "bg-gradient-to-b from-teal-200 to-teal-400",
   short: "bg-gradient-to-b from-blue-200 to-blue-300",
+  leave: "border border-dashed border-pink-300/70 bg-pink-300/15",
 };
 const Legend = ({ cls, children }: { cls: string; children: React.ReactNode }) => (
   <span className="flex items-center gap-[7px]">

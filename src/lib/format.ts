@@ -22,17 +22,20 @@ export function fmtDate(value?: string | Date | null, pattern = "dd MMM yyyy") {
   return d ? format(d, pattern) : typeof value === "string" ? value : "—";
 }
 
-/** "09:38:00" | ISO datetime | "9:38 AM" → "09:38 am" */
-export function fmtTime(value?: string | null, pattern = "hh:mm a") {
+/** The app's one time style: 12-hour, no leading zero, upper-case AM/PM ("9:05 AM"). */
+export const TIME_FORMAT = "h:mm a";
+
+/** "09:38:00" | ISO datetime | "9:38 AM" → "9:38 AM" */
+export function fmtTime(value?: string | null, pattern = TIME_FORMAT) {
   if (!value) return "—";
   if (/^\d{1,2}:\d{2}(:\d{2})?(\.\d+)?$/.test(value)) {
     const [h, m] = value.split(":").map(Number);
     const d = new Date();
     d.setHours(h, m, 0, 0);
-    return format(d, pattern).toLowerCase();
+    return format(d, pattern);
   }
   const d = toDate(value);
-  return d ? format(d, pattern).toLowerCase() : value.toLowerCase();
+  return d ? format(d, pattern) : value;
 }
 
 export function fromNow(value?: string | null) {
@@ -83,9 +86,9 @@ export function greeting(d = new Date()) {
   return "Good evening";
 }
 
-/** Pulls "09:05 AM" out of strings like "07/12/2026 09:05 AM" or "2026-12-07 09:05 AM". */
+/** Pulls the time out of strings like "07/12/2026 09:05 AM" or "2026-12-07 09:05 am" as "9:05 AM". */
 export function clockText(value?: string | null) {
   if (!value || value.startsWith("--")) return null;
-  const m = value.match(/(\d{1,2}:\d{2})\s?([AP]M)/i);
-  return m ? `${m[1].padStart(5, "0")} ${m[2].toLowerCase()}` : value;
+  const m = value.match(/(\d{1,2}):(\d{2})\s?([AP]M)/i);
+  return m ? `${Number(m[1])}:${m[2]} ${m[3].toUpperCase()}` : value;
 }
