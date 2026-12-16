@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, type QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, get, post } from "./client";
 import type * as T from "./types";
 import { useAuth } from "@/lib/auth";
@@ -23,8 +23,26 @@ export const qk = {
 };
 
 /* ---------------- employee ---------------- */
-export const useHome = () =>
-  useQuery({ queryKey: qk.home, queryFn: () => get<T.HomeResp>("/employee/home/"), refetchInterval: 60_000 });
+const fetchHome = () => get<T.HomeResp>("/employee/home/");
+const fetchAttendanceLog = (month: number, year: number) =>
+  get<T.AttendanceLogResp>("/attendances/app/attendance-log/", { month, year, log_month: month, log_year: year, data_count: 62 });
+const fetchLeaveData = (month: number, year: number) =>
+  get<T.LeaveAppData>("/leaves/employee-leave-app-data/", { month, year, data_count: 200 });
+
+/**
+ * Starts the dashboard's key calls right after sign-in, alongside the page load, so it opens with
+ * data. Only three: browsers allow ~6 connections per host on HTTP/1.1 (the dev server), and more
+ * would queue the page request itself. The rest load when the dashboard mounts.
+ */
+export function prefetchDashboard(qc: QueryClient) {
+  const n = new Date();
+  const m = n.getMonth() + 1, y = n.getFullYear();
+  void qc.prefetchQuery({ queryKey: qk.home, queryFn: fetchHome });
+  void qc.prefetchQuery({ queryKey: qk.attendance(m, y), queryFn: () => fetchAttendanceLog(m, y) });
+  void qc.prefetchQuery({ queryKey: qk.leave(m, y), queryFn: () => fetchLeaveData(m, y) });
+}
+
+export const useHome = () => useQuery({ queryKey: qk.home, queryFn: fetchHome, refetchInterval: 60_000 });
 
 /** Employee profile; company admins have none, so it is skipped for them. */
 export function useProfile() {
@@ -95,8 +113,7 @@ export const useAttendanceLog = (month: number, year: number, enabled = true) =>
   useQuery({
     queryKey: qk.attendance(month, year),
     enabled,
-    queryFn: () =>
-      get<T.AttendanceLogResp>("/attendances/app/attendance-log/", { month, year, log_month: month, log_year: year, data_count: 62 }),
+    queryFn: () => fetchAttendanceLog(month, year),
     placeholderData: keepPreviousData,
   });
 
@@ -186,7 +203,7 @@ export function useCreateRemoteRequest() {
 export const useLeaveData = (month: number, year: number) =>
   useQuery({
     queryKey: qk.leave(month, year),
-    queryFn: () => get<T.LeaveAppData>("/leaves/employee-leave-app-data/", { month, year, data_count: 200 }),
+    queryFn: () => fetchLeaveData(month, year),
     placeholderData: keepPreviousData,
   });
 

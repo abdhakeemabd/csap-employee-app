@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
-import { canOpen, homeFor } from "@/lib/roles";
+import { useQueryClient } from "@tanstack/react-query";
+import { canOpen, homeFor, ROLE_HOME } from "@/lib/roles";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth";
+import { prefetchDashboard } from "@/lib/api/hooks";
 import { errorMessage, SESSION_EXPIRED } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/redirect";
@@ -17,6 +19,7 @@ import { safeNext } from "@/lib/redirect";
 export function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
+  const qc = useQueryClient();
   const params = useSearchParams();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -38,7 +41,10 @@ export function LoginForm() {
     try {
       const s = await login(username, password);
       const next = safeNext(params.get("next"));
-      router.replace(next && canOpen(s, next) ? next : homeFor(s));
+      const target = next && canOpen(s, next) ? next : homeFor(s);
+      router.replace(target);
+      // Start the dashboard's key calls alongside the page load instead of after it mounts.
+      if (target === ROLE_HOME.EMPLOYEE) prefetchDashboard(qc);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
