@@ -11,9 +11,9 @@ type TickLib = { DOM: { create: (el: HTMLElement, options?: { value?: unknown; c
  * One split-flap tile ("02") driven by the pqina Flip plugin (https://github.com/pqina/flip, MIT).
  * Tick owns the DOM inside the box, so React only renders an empty host and pushes `value` into the instance.
  * The plugin needs `window`, so it is loaded on the client after mount; the tile shows the plain value until then.
- * `variant`: "hero" = 124×104 dashboard tile, "widget" = 60×58 floating-widget tile.
+ * `variant`: "hero" = 124×104 dashboard tile, "widget" = 60×58 floating-widget tile, "compact" = 46×42 tiny-widget tile.
  */
-export function FlipTile({ value, variant = "hero", className }: { value: string; variant?: "hero" | "widget"; className?: string }) {
+export function FlipTile({ value, variant = "hero", className }: { value: string; variant?: "hero" | "widget" | "compact"; className?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const tick = useRef<TickInstance | null>(null);
   const latest = useRef(value);
@@ -48,7 +48,7 @@ export function FlipTile({ value, variant = "hero", className }: { value: string
   }, []);
 
   return (
-    <div className={cn("csap-flip relative", variant === "hero" ? "csap-flip-hero" : "csap-flip-widget", className)}>
+    <div className={cn("csap-flip relative", variant === "hero" ? "csap-flip-hero" : variant === "widget" ? "csap-flip-widget" : "csap-flip-widget csap-flip-compact", className)}>
       <div ref={host} className="absolute inset-0">
         <span className="csap-flip-fallback">{value}</span>
       </div>
