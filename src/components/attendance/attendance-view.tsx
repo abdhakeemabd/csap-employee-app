@@ -47,7 +47,7 @@ export function AttendanceView() {
     .map((p) => toDate(p.time_iso))
     .filter((v): v is Date => !!v)
     .sort((a, b) => b.getTime() - a.getTime())[0];
-  const checkOutText = clockText(today?.check_out) ?? (lastOutPunch ? fmtDate(lastOutPunch, "hh:mm a").toLowerCase() : null);
+  const checkOutText = clockText(today?.check_out) ?? (lastOutPunch ? fmtDate(lastOutPunch, "h:mm a") : null);
   // Same numbers as the dashboard's leave-time card.
   const plan = home.data && today ? shiftPlan(home.data, { start: today.shift_start, end: today.shift_end, name: today.shift_name }) : null;
   const est = home.data && plan && today ? estimateLeave(home.data, plan, now, home.dataUpdatedAt, today.check_in_iso) : null;

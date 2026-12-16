@@ -31,8 +31,12 @@ function DockItem({ item, active, showBadge }: { item: NavItem; active: boolean;
   return (
     <Link
       href={item.href}
+      aria-label={item.label}
       aria-current={active ? "page" : undefined}
-      className="relative flex h-[62px] min-w-0 flex-1 flex-col items-center justify-center gap-[5px] rounded-[20px] transition-transform active:scale-95 sm:w-[76px] sm:flex-none"
+      className={cn(
+        "relative flex h-[62px] min-w-0 flex-1 flex-col items-center justify-center gap-[5px] rounded-[20px] transition-transform active:scale-95 sm:w-[76px] sm:flex-none",
+        item.phoneHidden && "max-sm:hidden",
+      )}
     >
       {active && (
         <motion.span
@@ -43,7 +47,14 @@ function DockItem({ item, active, showBadge }: { item: NavItem; active: boolean;
       )}
       <Icon strokeWidth={1.75} className={cn("relative size-[21px] transition-colors", active ? "text-white" : "text-white/60")} />
       <span className={cn("relative max-w-full truncate px-0.5 text-[11px] leading-[14px] font-medium transition-colors", active ? "text-white" : "text-white/55")}>
-        {item.label}
+        {item.phoneLabel ? (
+          <>
+            <span className="sm:hidden">{item.phoneLabel}</span>
+            <span className="max-sm:hidden">{item.label}</span>
+          </>
+        ) : (
+          item.label
+        )}
       </span>
       {showBadge && <RequestsBadge />}
     </Link>

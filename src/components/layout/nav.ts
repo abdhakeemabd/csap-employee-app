@@ -8,16 +8,18 @@ import type { Role } from "@/lib/api/types";
  * Items of the floating bottom dock (and the top-bar search). Notifications live behind the bell.
  * `exact`: only highlight on that exact path (section home pages that prefix every other page).
  * `badge`: the dock shows a count on this item (pending requests).
+ * `phoneHidden`: left out of the dock on phones (< 640px) to keep it to five items; still in search.
+ * `phoneLabel`: shorter dock label on phones.
  */
-export type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; badge?: "requests" };
+export type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; badge?: "requests"; phoneHidden?: boolean; phoneLabel?: string };
 
 const EMPLOYEE: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: House },
-  { href: "/attendance", label: "Attendance", icon: Clock },
+  { href: "/attendance", label: "Attendance", icon: Clock, phoneLabel: "Time" },
   { href: "/leave", label: "Leave", icon: Calendar },
-  { href: "/holidays", label: "Holidays", icon: PartyPopper },
+  { href: "/holidays", label: "Holidays", icon: PartyPopper, phoneHidden: true },
   { href: "/salary", label: "Salary", icon: Wallet },
-  { href: "/requests", label: "Requests", icon: Inbox, badge: "requests" },
+  { href: "/requests", label: "Requests", icon: Inbox, badge: "requests", phoneHidden: true },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];
 

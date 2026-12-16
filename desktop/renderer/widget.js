@@ -37,7 +37,8 @@ const dur = (s) => {
   const m = Math.floor((s % 3600) / 60);
   return !h ? `${m}m` : m ? `${h}h ${m}m` : `${h}h`;
 };
-const t12 = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+// Always 12-hour "9:05 AM", whatever the computer's locale (some default to 24-hour or "9:05 am").
+const t12 = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
 const toDate = (v) => {
   if (!v) return null;
   const d = new Date(v);
