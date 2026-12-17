@@ -209,8 +209,8 @@ function ProfileCard({ p, loading }: { p?: MyProfile; loading: boolean }) {
 
         <div className="h-px bg-white/[0.08]" />
 
-        {/* Branch + employee ID: same height side by side; a long branch name wraps instead of being cut off. */}
-        <div className="grid grid-cols-2 items-stretch gap-2.5">
+        {/* Branch + employee ID, stacked; a long branch name wraps instead of being cut off. */}
+        <div className="grid grid-cols-1 items-stretch gap-2.5">
           <div className="flex h-full min-w-0 flex-col rounded-2xl border border-violet-400/15 bg-violet-400/[0.08] p-3.5">
             <p className="text-xs leading-[15px] text-white/55">Branch</p>
             <p className="mt-1 text-[16px] leading-[22px] font-semibold text-violet-200 [overflow-wrap:anywhere]">
