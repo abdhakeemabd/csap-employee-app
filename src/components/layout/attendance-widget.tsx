@@ -22,7 +22,8 @@ const KEY_ON = "csap.attendance-widget.on";
 const KEY_MODE = "csap.attendance-widget.mode";
 const EVENT = "csap:attendance-widget";
 
-export type WidgetMode = "collapsed" | "expanded" | "mini";
+/** mini = one-row bar; tiny = just the flip clock and the leave-by time. */
+export type WidgetMode = "collapsed" | "expanded" | "mini" | "tiny";
 
 function subscribe(cb: () => void) {
   const onStorage = (e: StorageEvent) => {
@@ -62,7 +63,7 @@ export function useAttendanceWidget() {
 
 function useWidgetMode() {
   const raw = useSyncExternalStore(subscribe, () => read(KEY_MODE), () => null);
-  const mode: WidgetMode = raw === "expanded" || raw === "mini" ? raw : "collapsed";
+  const mode: WidgetMode = raw === "expanded" || raw === "mini" || raw === "tiny" ? raw : "collapsed";
   const setMode = useCallback((m: WidgetMode) => write(KEY_MODE, m), []);
   return [mode, setMode] as const;
 }
@@ -107,13 +108,16 @@ function copyStyles(src: Document, dst: Document) {
   dst.title = "Attendance timer";
 }
 
+/** Pop-out content size (CSS px): one row, see PopOutBar. */
+const POP_SIZE = { width: 320, height: 62 };
+
 function usePopOut() {
   const supported = useSyncExternalStore(noSub, () => !!docPip(), () => false);
   const [win, setWin] = useState<Window | null>(null);
   const open = useCallback(async () => {
     const api = docPip();
     if (!api) return;
-    const w = api.window ?? (await api.requestWindow({ width: 520, height: 112 }));
+    const w = api.window ?? (await api.requestWindow(POP_SIZE));
     if (!api.window || w.document.head.childElementCount === 0) copyStyles(document, w.document);
     w.addEventListener("pagehide", () => setWin(null), { once: true });
     setWin(w);
@@ -193,32 +197,47 @@ function WidgetCard() {
   else if (est.state === "out") targetAt = est.remaining > 0 ? est.leaveIfBackNow : lastOut ? new Date(lastOut.getTime() - (est.worked - plan.requiredSeconds) * 1000) : null;
 
   const [h, m, s] = hhmmss(worked).split(":");
-  const mini = mode === "mini";
+  const tiny = mode === "tiny";
+  const mini = mode === "mini" || tiny;
   const expanded = mode === "expanded";
+  // Past the required hours the time is when they were reached, not a time still to come.
+  const target = targetAt ? { label: targetAt.getTime() <= now ? "Done at" : "Leave by", time: t12(targetAt) } : null;
 
-  const bar = (inPopOut: boolean) => (
+  const popOut = pop.supported ? pop.open : undefined;
+  const bar = tiny ? (
+    <TinyBar
+      status={status}
+      dot={dot}
+      h={h} m={m} s={s}
+      pct={pct}
+      target={target}
+      onDragStart={(e) => drag.start(e)}
+      onPopOut={popOut}
+      onGrow={() => setMode("mini")}
+      onHide={() => setOn(false)}
+    />
+  ) : (
     <MiniBar
       date={format(now, "EEE, d MMM")}
       status={status}
       dot={dot}
       h={h} m={m} s={s}
       pct={pct}
-      target={targetAt ? { label: "Leave by", time: t12(targetAt) } : null}
-      onDragStart={inPopOut ? undefined : (e) => drag.start(e)}
-      onPopOut={pop.supported && !inPopOut ? pop.open : undefined}
-      onExpand={() => {
-        if (inPopOut) {
-          pop.close();
-          window.focus();
-        }
-        setMode("collapsed");
-      }}
-      onHide={inPopOut ? pop.close : () => setOn(false)}
-      fill={inPopOut}
+      target={target}
+      onDragStart={(e) => drag.start(e)}
+      onPopOut={popOut}
+      onShrink={() => setMode("tiny")}
+      onExpand={() => setMode("collapsed")}
+      onHide={() => setOn(false)}
     />
   );
 
-  if (pop.win) return createPortal(bar(true), pop.win.document.body);
+  if (pop.win) {
+    return createPortal(
+      <PopOutBar status={status} dot={dot} h={h} m={m} s={s} pct={pct} target={target} onClose={pop.close} />,
+      pop.win.document.body,
+    );
+  }
 
   return (
     <div ref={bounds} className="pointer-events-none fixed inset-x-2 top-2 bottom-2 z-40">
@@ -236,11 +255,11 @@ function WidgetCard() {
         className={cn(
           "pointer-events-auto absolute top-[72px] right-2 overflow-hidden rounded-[20px] border border-white/10 text-white lg:top-[243px] lg:right-[22px]",
           "bg-[#17131f] shadow-[0_24px_60px_-12px_rgb(0_0_0/0.75)]",
-          mini ? "w-[260px] sm:w-[520px]" : "w-[300px]",
+          tiny ? "w-fit" : mini ? "w-[260px] sm:w-[520px]" : "w-[300px]",
         )}
       >
         {mini ? (
-          bar(false)
+          bar
         ) : (
           /* Clock */ <div
             onPointerDown={(e) => {
@@ -372,25 +391,25 @@ function hm(seconds: number) {
 /**
  * Small view, laid out by its own width (container query): from 448px one row (date, status and target
  * pill | flip clock | buttons) with a thin progress line on the bottom edge; narrower, date and status
- * with the buttons beside them and the flip clock below. `fill`: fills the pop-out window.
+ * with the buttons beside them and the flip clock below.
  */
 function MiniBar({
-  date, status, dot, h, m, s, pct, target, onDragStart, onPopOut, onExpand, onHide, fill,
+  date, status, dot, h, m, s, pct, target, onDragStart, onPopOut, onShrink, onExpand, onHide,
 }: {
   date: string; status: string; dot: string; h: string; m: string; s: string; pct: number;
   target: { label: string; time: string } | null;
-  onDragStart?: (e: React.PointerEvent) => void; onPopOut?: () => void; onExpand: () => void; onHide: () => void;
-  fill?: boolean;
+  onDragStart?: (e: React.PointerEvent) => void; onPopOut?: () => void; onShrink: () => void; onExpand: () => void; onHide: () => void;
 }) {
   const buttons = (
     <>
       {onPopOut && <IconBtn label="Pop out (stays on top of other apps)" onClick={onPopOut}><PictureInPicture2 /></IconBtn>}
-      <IconBtn label={fill ? "Back to the page" : "Show full widget"} onClick={onExpand}><Maximize2 /></IconBtn>
-      <IconBtn label={fill ? "Close pop-out" : "Hide widget"} onClick={onHide}><X /></IconBtn>
+      <IconBtn label="Smaller (time and leave-by only)" onClick={onShrink}><Minimize2 /></IconBtn>
+      <IconBtn label="Show full widget" onClick={onExpand}><Maximize2 /></IconBtn>
+      <IconBtn label="Hide widget" onClick={onHide}><X /></IconBtn>
     </>
   );
   return (
-    <div className={cn("@container text-white", fill && "h-dvh bg-[#17131f]")}>
+    <div className="@container text-white">
       <div
         onPointerDown={onDragStart && ((e) => {
           if ((e.target as Element).closest("button")) return;
@@ -399,7 +418,6 @@ function MiniBar({
         className={cn(
           "relative flex flex-col bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-4 pt-3.5 pb-3.5 @md:flex-row @md:items-center @md:gap-4 @md:py-3",
           onDragStart && "cursor-grab touch-none active:cursor-grabbing",
-          fill && "h-full justify-center",
         )}
       >
         <div className="flex items-start justify-between gap-2 @md:min-w-0 @md:flex-1">
@@ -440,14 +458,133 @@ function MiniBar({
   );
 }
 
-function IconBtn({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+/**
+ * Smallest view: the flip clock (no unit labels), then a row with the leave-by time and the buttons,
+ * and a thin progress line on the bottom edge.
+ */
+function TinyBar({
+  status, dot, h, m, s, pct, target, onDragStart, onPopOut, onGrow, onHide,
+}: {
+  status: string; dot: string; h: string; m: string; s: string; pct: number;
+  target: { label: string; time: string } | null;
+  onDragStart?: (e: React.PointerEvent) => void; onPopOut?: () => void; onGrow: () => void; onHide: () => void;
+}) {
+  return (
+    <div className="text-white">
+      <div
+        onPointerDown={onDragStart && ((e) => {
+          if ((e.target as Element).closest("button")) return;
+          onDragStart(e);
+        })}
+        className={cn(
+          "relative flex flex-col gap-2 bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-3.5 pt-2.5 pb-3",
+          onDragStart && "cursor-grab touch-none active:cursor-grabbing",
+        )}
+      >
+        <div className="flex items-center justify-center gap-1" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
+          <FlipTile value={h} variant="compact" />
+          <Dots small />
+          <FlipTile value={m} variant="compact" />
+          <Dots small />
+          <FlipTile value={s} variant="compact" />
+        </div>
+
+        <div className="flex items-center justify-between gap-2" title={status}>
+          <p className="flex min-w-0 items-center gap-2">
+            <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
+            {target ? (
+              <>
+                <span className="shrink-0 text-[12px] leading-[15px] text-white/60">{target.label}</span>
+                <span className="truncate text-[16px] leading-5 font-semibold tabular">{target.time}</span>
+              </>
+            ) : (
+              <span className="truncate text-[12px] leading-[15px] text-white/70">{status}</span>
+            )}
+          </p>
+          <div className="flex shrink-0 gap-1">
+            {onPopOut && <IconBtn small label="Pop out (stays on top of other apps)" onClick={onPopOut}><PictureInPicture2 /></IconBtn>}
+            <IconBtn small label="Bigger" onClick={onGrow}><Maximize2 /></IconBtn>
+            <IconBtn small label="Hide widget" onClick={onHide}><X /></IconBtn>
+          </div>
+        </div>
+
+        <div
+          className="absolute inset-x-0 bottom-0 h-[3px] bg-white/10"
+          role="progressbar" aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Work done today"
+        >
+          <div className="h-full rounded-r-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Pop-out window content, one row: the status dot with the leave-by time (or the status before
+ * there is one) on the left, the flip clock on the right, then the close button; a thin progress
+ * line on the bottom edge. The browser's own title bar has the back-to-tab button.
+ */
+function PopOutBar({
+  status, dot, h, m, s, pct, target, onClose,
+}: {
+  status: string; dot: string; h: string; m: string; s: string; pct: number;
+  target: { label: string; time: string } | null;
+  onClose: () => void;
+}) {
+  return (
+    <div className="h-dvh bg-[#17131f] text-white">
+      <div className="relative flex h-full items-center gap-3 bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-3">
+        <div className="min-w-0 flex-1" title={status}>
+          {target ? (
+            <>
+              <p className="flex items-center gap-1.5 text-[12px] leading-[15px] text-white/60">
+                <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
+                <span className="truncate">{target.label}</span>
+              </p>
+              <p className="mt-0.5 truncate text-[16px] leading-5 font-semibold tabular">{target.time}</p>
+            </>
+          ) : (
+            <p className="flex items-center gap-1.5 text-[12px] leading-[15px] text-white/70">
+              <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
+              <span className="truncate">{status}</span>
+            </p>
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
+          <FlipTile value={h} variant="compact" />
+          <Dots small />
+          <FlipTile value={m} variant="compact" />
+          <Dots small />
+          <FlipTile value={s} variant="compact" />
+        </div>
+
+        <div className="shrink-0">
+          <IconBtn small label="Close pop-out" onClick={onClose}><X /></IconBtn>
+        </div>
+
+        <div
+          className="absolute inset-x-0 bottom-0 h-[3px] bg-white/10"
+          role="progressbar" aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Work done today"
+        >
+          <div className="h-full rounded-r-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function IconBtn({ label, onClick, small, children }: { label: string; onClick: () => void; small?: boolean; children: React.ReactNode }) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="grid size-7 place-items-center rounded-lg bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white [&_svg]:size-3.5"
+      className={cn(
+        "grid place-items-center bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white",
+        small ? "size-6 rounded-md [&_svg]:size-3" : "size-7 rounded-lg [&_svg]:size-3.5",
+      )}
     >
       {children}
     </button>
@@ -464,8 +601,8 @@ function FlipUnit({ v, label }: { v: string; label: string }) {
   );
 }
 
-const Dots = () => (
-  <span aria-hidden className="flex h-[58px] flex-col justify-center gap-2">
+const Dots = ({ small }: { small?: boolean }) => (
+  <span aria-hidden className={cn("flex flex-col justify-center", small ? "h-[42px] gap-1.5" : "h-[58px] gap-2")}>
     <span className="size-1 rounded-full bg-white/60" />
     <span className="size-1 rounded-full bg-white/60" />
   </span>
