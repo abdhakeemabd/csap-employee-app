@@ -34,14 +34,15 @@ export function CardHead({ title, subtitle }: { title: string; subtitle: string 
   );
 }
 
-/** Field tile: 76px high, 42px chip, 12px label, 14px value. */
+/** Field tile: at least 76px high (fills its grid row), 42px chip, 12px label, 14px value that wraps. */
 export function FieldTile({ icon, tone, label, value, className }: { icon: LucideIcon; tone: ChipTone; label: string; value: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("tile flex min-h-[76px] min-w-0 items-center gap-3.5 p-4", className)}>
+    <div className={cn("tile flex h-full min-h-[76px] min-w-0 items-center gap-3.5 p-4", className)}>
       <IconChip icon={icon} tone={tone} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs leading-[15px] text-white/50">{label}</p>
-        <p className="mt-[3px] truncate text-sm leading-[19px] font-medium">{value}</p>
+        {/* Long values (department, shift) wrap to more lines instead of being cut off. */}
+        <p className="mt-[3px] text-sm leading-[19px] font-medium [overflow-wrap:anywhere]">{value}</p>
       </div>
     </div>
   );
