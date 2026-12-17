@@ -209,24 +209,18 @@ function ProfileCard({ p, loading }: { p?: MyProfile; loading: boolean }) {
 
         <div className="h-px bg-white/[0.08]" />
 
-        {/* Branch + employee ID (no joining date in the API, so no tenure) */}
-        <div className="grid grid-cols-1 gap-2.5">
-          <div className="min-w-0 rounded-2xl border border-violet-400/15 bg-violet-400/[0.08] p-3.5">
+        {/* Branch + employee ID, stacked; a long branch name wraps instead of being cut off. */}
+        <div className="grid grid-cols-1 items-stretch gap-2.5">
+          <div className="flex h-full min-w-0 flex-col rounded-2xl border border-violet-400/15 bg-violet-400/[0.08] p-3.5">
             <p className="text-xs leading-[15px] text-white/55">Branch</p>
-            <p
-              className="mt-1 truncate text-[16px] leading-[26px] font-semibold text-violet-200"
-              title={p?.branch_name}
-            >
+            <p className="mt-1 text-[16px] leading-[22px] font-semibold text-violet-200 [overflow-wrap:anywhere]">
               {p?.branch_name || "—"}
             </p>
           </div>
 
-          <div className="min-w-0 rounded-2xl border border-teal-400/15 bg-teal-400/[0.08] p-3.5">
+          <div className="flex h-full min-w-0 flex-col rounded-2xl border border-teal-400/15 bg-teal-400/[0.08] p-3.5">
             <p className="text-xs leading-[15px] text-white/55">Employee ID</p>
-            <p
-              className="mt-1 truncate text-[21px] leading-[26px] font-semibold text-teal-300 tabular"
-              title={p?.employee_id}
-            >
+            <p className="mt-1 text-[16px] leading-[22px] font-semibold text-teal-300 tabular [overflow-wrap:anywhere]">
               {p?.employee_id?.replace(/^[A-Za-z]+[-\s]*/, "") || "—"}
             </p>
           </div>
@@ -278,7 +272,7 @@ function FieldGrid({ fields, loading }: { fields: Field[]; loading: boolean }) {
   if (!shown.length) return <EmptyState title="No details yet" description="Contact your HR or branch admin to update them." className="py-8" />;
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {shown.map((f) => <FieldTile key={f.label} icon={f.icon} tone={f.tone} label={f.label} value={<span title={f.value ?? undefined}>{f.value}</span>} />)}
+      {shown.map((f) => <FieldTile key={f.label} icon={f.icon} tone={f.tone} label={f.label} value={f.value} />)}
     </div>
   );
 }
