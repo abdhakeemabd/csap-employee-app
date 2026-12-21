@@ -134,7 +134,7 @@ export function CheckoutHero({
           </div>
 
           <div className="relative mt-5 flex min-h-12 flex-wrap items-center justify-between gap-3">
-            <p className="min-w-0 flex-1 truncate text-[13px] leading-[17px] text-white/70" title={footer}>{footer}</p>
+            <p className="min-w-[12rem] flex-1 text-[13px] leading-[17px] text-pretty text-white/70">{footer}</p>
             {canPunch && (
               <Button variant="violet" size="xl" onClick={onPunch} className="px-6">
                 <Plus /> Punch request
