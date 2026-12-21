@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal } from "react-dom";
 import { format } from "date-fns";
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import { ChevronDown, ChevronUp, LogIn, LogOut, Maximize2, Minimize2, PictureInPicture2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LogIn, LogOut, Maximize2, Minimize2, Minus, PictureInPicture2, X } from "lucide-react";
 import type { AttendanceLogResp, HomeResp } from "@/lib/api/types";
 import { useAttendanceLog, useHome } from "@/lib/api/hooks";
 import { useAuth } from "@/lib/auth";
@@ -403,7 +403,7 @@ function MiniBar({
   const buttons = (
     <>
       {onPopOut && <IconBtn label="Pop out (stays on top of other apps)" onClick={onPopOut}><PictureInPicture2 /></IconBtn>}
-      <IconBtn label="Smaller (time and leave-by only)" onClick={onShrink}><Minimize2 /></IconBtn>
+      <IconBtn label="Smaller (time and leave-by only)" onClick={onShrink}><Minus /></IconBtn>
       <IconBtn label="Show full widget" onClick={onExpand}><Maximize2 /></IconBtn>
       <IconBtn label="Hide widget" onClick={onHide}><X /></IconBtn>
     </>
@@ -445,7 +445,7 @@ function MiniBar({
           <FlipUnit v={s} label="Seconds" />
         </div>
 
-        <div className="hidden shrink-0 gap-1.5 self-center @md:flex">{buttons}</div>
+        <div className="hidden shrink-0 grid-cols-2 gap-1.5 self-center @md:grid">{buttons}</div>
 
         <div
           className="absolute inset-x-0 bottom-0 hidden h-[3px] bg-white/10 @md:block"
@@ -459,8 +459,8 @@ function MiniBar({
 }
 
 /**
- * Smallest view: the flip clock (no unit labels), then a row with the leave-by time and the buttons,
- * and a thin progress line on the bottom edge.
+ * Smallest view: a header with the leave-by time (or the status) and quiet icon buttons,
+ * the flip clock, then the progress bar with the percentage done.
  */
 function TinyBar({
   status, dot, h, m, s, pct, target, onDragStart, onPopOut, onGrow, onHide,
@@ -470,50 +470,54 @@ function TinyBar({
   onDragStart?: (e: React.PointerEvent) => void; onPopOut?: () => void; onGrow: () => void; onHide: () => void;
 }) {
   return (
-    <div className="text-white">
-      <div
-        onPointerDown={onDragStart && ((e) => {
-          if ((e.target as Element).closest("button")) return;
-          onDragStart(e);
-        })}
-        className={cn(
-          "relative flex flex-col gap-2 bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-3.5 pt-2.5 pb-3",
-          onDragStart && "cursor-grab touch-none active:cursor-grabbing",
-        )}
-      >
-        <div className="flex items-center justify-center gap-1" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
-          <FlipTile value={h} variant="compact" />
-          <Dots small />
-          <FlipTile value={m} variant="compact" />
-          <Dots small />
-          <FlipTile value={s} variant="compact" />
+    <div
+      onPointerDown={onDragStart && ((e) => {
+        if ((e.target as Element).closest("button")) return;
+        onDragStart(e);
+      })}
+      className={cn(
+        "flex w-[240px] flex-col gap-3 bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-3.5 pt-3 pb-3.5 text-white",
+        onDragStart && "cursor-grab touch-none active:cursor-grabbing",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2" title={status}>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="relative grid size-2 shrink-0 place-items-center">
+            <span className={cn("absolute inset-0 rounded-full opacity-40 blur-[3px]", dot)} />
+            <span className={cn("relative size-2 rounded-full", dot)} />
+          </span>
+          {target ? (
+            <p className="flex min-w-0 items-baseline gap-1.5">
+              <span className="shrink-0 text-[10px] leading-3 font-semibold tracking-[0.08em] text-white/55 uppercase">{target.label}</span>
+              <span className="truncate text-[14px] leading-[18px] font-semibold tabular">{target.time}</span>
+            </p>
+          ) : (
+            <p className="truncate text-[12px] leading-[18px] text-white/75">{status}</p>
+          )}
         </div>
-
-        <div className="flex items-center justify-between gap-2" title={status}>
-          <p className="flex min-w-0 items-center gap-2">
-            <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
-            {target ? (
-              <>
-                <span className="shrink-0 text-[12px] leading-[15px] text-white/60">{target.label}</span>
-                <span className="truncate text-[16px] leading-5 font-semibold tabular">{target.time}</span>
-              </>
-            ) : (
-              <span className="truncate text-[12px] leading-[15px] text-white/70">{status}</span>
-            )}
-          </p>
-          <div className="flex shrink-0 gap-1">
-            {onPopOut && <IconBtn small label="Pop out (stays on top of other apps)" onClick={onPopOut}><PictureInPicture2 /></IconBtn>}
-            <IconBtn small label="Bigger" onClick={onGrow}><Maximize2 /></IconBtn>
-            <IconBtn small label="Hide widget" onClick={onHide}><X /></IconBtn>
-          </div>
+        <div className="-mr-1 flex shrink-0 items-center">
+          {onPopOut && <IconBtn ghost label="Pop out (stays on top of other apps)" onClick={onPopOut}><PictureInPicture2 /></IconBtn>}
+          <IconBtn ghost label="Bigger" onClick={onGrow}><Maximize2 /></IconBtn>
+          <IconBtn ghost label="Hide widget" onClick={onHide}><X /></IconBtn>
         </div>
+      </div>
 
+      <div className="flex items-center justify-center gap-2" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
+        <FlipTile value={h} variant="compact" />
+        <Dots small />
+        <FlipTile value={m} variant="compact" />
+        <Dots small />
+        <FlipTile value={s} variant="compact" />
+      </div>
+
+      <div className="flex items-center gap-2.5">
         <div
-          className="absolute inset-x-0 bottom-0 h-[3px] bg-white/10"
+          className="h-1 flex-1 overflow-hidden rounded-full bg-white/10"
           role="progressbar" aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Work done today"
         >
-          <div className="h-full rounded-r-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
         </div>
+        <span className="shrink-0 text-[11px] leading-[14px] font-semibold text-white/60 tabular">{Math.floor(pct)}%</span>
       </div>
     </div>
   );
@@ -551,7 +555,7 @@ function PopOutBar({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
+        <div className="flex shrink-0 items-center gap-1.5" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
           <FlipTile value={h} variant="compact" />
           <Dots small />
           <FlipTile value={m} variant="compact" />
@@ -564,17 +568,17 @@ function PopOutBar({
         </div>
 
         <div
-          className="absolute inset-x-0 bottom-0 h-[3px] bg-white/10"
+          className="absolute inset-x-3 bottom-1.5 h-[3px] overflow-hidden rounded-full bg-white/10"
           role="progressbar" aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Work done today"
         >
-          <div className="h-full rounded-r-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
         </div>
       </div>
     </div>
   );
 }
 
-function IconBtn({ label, onClick, small, children }: { label: string; onClick: () => void; small?: boolean; children: React.ReactNode }) {
+function IconBtn({ label, onClick, small, ghost, children }: { label: string; onClick: () => void; small?: boolean; ghost?: boolean; children: React.ReactNode }) {
   return (
     <button
       type="button"
@@ -582,8 +586,9 @@ function IconBtn({ label, onClick, small, children }: { label: string; onClick: 
       title={label}
       onClick={onClick}
       className={cn(
-        "grid place-items-center bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white",
-        small ? "size-6 rounded-md [&_svg]:size-3" : "size-7 rounded-lg [&_svg]:size-3.5",
+        "grid place-items-center transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-violet-300",
+        ghost ? "size-6 rounded-md text-white/55 hover:bg-white/10 [&_svg]:size-3.5" : "bg-white/10 text-white/80 hover:bg-white/20",
+        !ghost && (small ? "size-6 rounded-md [&_svg]:size-3" : "size-7 rounded-lg [&_svg]:size-3.5"),
       )}
     >
       {children}
@@ -602,7 +607,7 @@ function FlipUnit({ v, label }: { v: string; label: string }) {
 }
 
 const Dots = ({ small }: { small?: boolean }) => (
-  <span aria-hidden className={cn("flex flex-col justify-center", small ? "h-[42px] gap-1.5" : "h-[58px] gap-2")}>
+  <span aria-hidden className={cn("flex flex-col justify-center", small ? "h-[42px] gap-[7px]" : "h-[58px] gap-2")}>
     <span className="size-1 rounded-full bg-white/60" />
     <span className="size-1 rounded-full bg-white/60" />
   </span>

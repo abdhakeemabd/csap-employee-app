@@ -201,7 +201,9 @@
 .csap-flip-widget .csap-flip-nub { top: calc(50% - 6px); width: 5px; height: 12px; border-radius: 9999px; background: rgb(255 255 255 / 0.25); }
 .csap-flip-widget.csap-flip-compact { width: 46px; height: 42px; font-size: 21px; }
 .csap-flip-compact .tick-flip, .csap-flip-compact .csap-flip-fallback { border-radius: 8px; }
-.csap-flip-compact .csap-flip-nub { top: calc(50% - 4px); width: 4px; height: 8px; }
+.csap-flip-compact .csap-flip-nub { display: none; }
+.csap-flip-compact .csap-flip-hinge { height: 1px; top: calc(50% - 0.5px); background: rgb(0 0 0 / 0.4); }
+.csap-flip-compact .tick-flip-shadow { box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.6); }
 
 @media print {
   html, body { background: #fff !important; }
