@@ -109,7 +109,7 @@ function copyStyles(src: Document, dst: Document) {
 }
 
 /** Pop-out content size (CSS px): one row, see PopOutBar. */
-const POP_SIZE = { width: 320, height: 62 };
+const POP_SIZE = { width: 320, height: 36 };
 
 function usePopOut() {
   const supported = useSyncExternalStore(noSub, () => !!docPip(), () => false);
@@ -234,7 +234,7 @@ function WidgetCard() {
 
   if (pop.win) {
     return createPortal(
-      <PopOutBar status={status} dot={dot} h={h} m={m} s={s} pct={pct} target={target} onClose={pop.close} />,
+      <PopOutBar status={status} dot={dot} h={h} m={m} s={s} target={target} onClose={pop.close} />,
       pop.win.document.body,
     );
   }
@@ -504,9 +504,9 @@ function TinyBar({
 
       <div className="flex items-center justify-center gap-2" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
         <FlipTile value={h} variant="compact" />
-        <Dots small />
+        <Dots size="small" />
         <FlipTile value={m} variant="compact" />
-        <Dots small />
+        <Dots size="small" />
         <FlipTile value={s} variant="compact" />
       </div>
 
@@ -525,28 +525,25 @@ function TinyBar({
 
 /**
  * Pop-out window content, one row: the status dot with the leave-by time (or the status before
- * there is one) on the left, the flip clock on the right, then the close button; a thin progress
- * line on the bottom edge. The browser's own title bar has the back-to-tab button.
+ * there is one) on the left, the flip clock on the right, then the close button. The browser's own title bar has the back-to-tab button.
  */
 function PopOutBar({
-  status, dot, h, m, s, pct, target, onClose,
+  status, dot, h, m, s, target, onClose,
 }: {
-  status: string; dot: string; h: string; m: string; s: string; pct: number;
+  status: string; dot: string; h: string; m: string; s: string;
   target: { label: string; time: string } | null;
   onClose: () => void;
 }) {
   return (
     <div className="h-dvh bg-[#17131f] text-white">
-      <div className="relative flex h-full items-center gap-3 bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-3">
+      <div className="flex h-full items-center gap-2 bg-[linear-gradient(160deg,rgb(109_74_190/0.55),rgb(64_42_118/0.45)_60%,rgb(46_32_84/0.5))] px-3">
         <div className="min-w-0 flex-1" title={status}>
           {target ? (
-            <>
-              <p className="flex items-center gap-1.5 text-[12px] leading-[15px] text-white/60">
-                <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
-                <span className="truncate">{target.label}</span>
-              </p>
-              <p className="mt-0.5 truncate text-[16px] leading-5 font-semibold tabular">{target.time}</p>
-            </>
+            <p className="flex items-center gap-1.5 leading-5 whitespace-nowrap">
+              <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
+              <span className="min-w-0 truncate text-[12px] text-white/60">{target.label}</span>
+              <span className="shrink-0 text-[17px] font-semibold tabular">{target.time}</span>
+            </p>
           ) : (
             <p className="flex items-center gap-1.5 text-[12px] leading-[15px] text-white/70">
               <span className={cn("size-[7px] shrink-0 rounded-full", dot)} />
@@ -555,23 +552,16 @@ function PopOutBar({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
-          <FlipTile value={h} variant="compact" />
-          <Dots small />
-          <FlipTile value={m} variant="compact" />
-          <Dots small />
-          <FlipTile value={s} variant="compact" />
+        <div className="flex shrink-0 items-center gap-1" role="timer" aria-label={`Worked ${h} hours ${m} minutes`}>
+          <FlipTile value={h} variant="pop" />
+          <Dots size="pop" />
+          <FlipTile value={m} variant="pop" />
+          <Dots size="pop" />
+          <FlipTile value={s} variant="pop" />
         </div>
 
         <div className="shrink-0">
           <IconBtn small label="Close pop-out" onClick={onClose}><X /></IconBtn>
-        </div>
-
-        <div
-          className="absolute inset-x-3 bottom-1.5 h-[3px] overflow-hidden rounded-full bg-white/10"
-          role="progressbar" aria-valuenow={Math.floor(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Work done today"
-        >
-          <div className="h-full rounded-full bg-gradient-to-r from-violet-300 to-pink-200 transition-[width] duration-500" style={{ width: `${pct}%` }} />
         </div>
       </div>
     </div>
@@ -606,8 +596,8 @@ function FlipUnit({ v, label }: { v: string; label: string }) {
   );
 }
 
-const Dots = ({ small }: { small?: boolean }) => (
-  <span aria-hidden className={cn("flex flex-col justify-center", small ? "h-[42px] gap-[7px]" : "h-[58px] gap-2")}>
+const Dots = ({ size }: { size?: "small" | "pop" }) => (
+  <span aria-hidden className={cn("flex flex-col justify-center", size === "pop" ? "h-[27px] gap-[5px]" : size === "small" ? "h-[42px] gap-[7px]" : "h-[58px] gap-2")}>
     <span className="size-1 rounded-full bg-white/60" />
     <span className="size-1 rounded-full bg-white/60" />
   </span>
