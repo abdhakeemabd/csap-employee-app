@@ -220,6 +220,22 @@
 .csap-flip-compact .csap-flip-hinge { height: 1px; top: calc(50% - 0.5px); background: rgb(0 0 0 / 0.4); }
 .csap-flip-compact .tick-flip-shadow { box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.6); }
 
+/* New Year modal goodbye: the card eases away first, then the last fireworks and the dark backdrop fade together. */
+/* Unlayered so it beats the dialog's quick close. The dialog unmounts when the card's animation ends, so both last equally long. */
+@keyframes new-year-card-out {
+  0% { opacity: 1; transform: none; }
+  30%, 100% { opacity: 0; transform: translateY(14px) scale(0.96); }
+}
+@keyframes new-year-backdrop-out {
+  0%, 15% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.new-year-card[data-closed] { animation: new-year-card-out 2.8s ease-in-out forwards; pointer-events: none; }
+.new-year-backdrop[data-closed] { animation: new-year-backdrop-out 2.8s ease-in-out forwards; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .new-year-card[data-closed], .new-year-backdrop[data-closed] { animation-duration: 0.4s; }
+}
+
 @media print {
   html, body { background: #fff !important; }
   .no-print, aside, nav, header { display: none !important; }

@@ -15,10 +15,15 @@ type Rocket = { x: number; y: number; drift: number; age: number; color: string 
 
 /**
  * Fireworks filling the (positioned) parent for as long as they are mounted. `fullScreen` adds rockets and
- * bigger bursts. Draws nothing when reduced motion is on.
+ * bigger bursts. Turning `active` off stops new launches and lets those in the air finish. Draws nothing when reduced motion is on.
  */
-export function Fireworks({ delay = 0, fullScreen = false }: { delay?: number; fullScreen?: boolean }) {
+export function Fireworks({ active = true, delay = 0, fullScreen = false }: { active?: boolean; delay?: number; fullScreen?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const launching = useRef(active);
+
+  useEffect(() => {
+    launching.current = active;
+  }, [active]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -85,7 +90,7 @@ export function Fireworks({ delay = 0, fullScreen = false }: { delay?: number; f
       const dt = Math.min((t - (last || t)) / 1000, 0.05);
       last = t;
       const elapsed = t - start;
-      if (elapsed >= next) {
+      if (launching.current && elapsed >= next) {
         // Open with a volley, then keep a steady pace.
         const volley = fullScreen && bursts === 0 ? 4 : 1;
         for (let i = 0; i < volley; i++) launch();
@@ -129,7 +134,7 @@ export function Fireworks({ delay = 0, fullScreen = false }: { delay?: number; f
         ctx.lineTo(s.x, s.y);
         ctx.stroke();
       }
-      raf = requestAnimationFrame(frame);
+      if (launching.current || rockets.length || sparks.length) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => {

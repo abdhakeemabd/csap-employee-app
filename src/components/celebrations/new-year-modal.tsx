@@ -52,12 +52,12 @@ function Wish({ userId, year, firstName }: { userId: number; year: number; first
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        overlay={<Fireworks fullScreen delay={FLIP_MS - 500} />}
-        className="max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] max-w-[min(26rem,calc(100%-2rem))] gap-0 overflow-x-hidden overflow-y-auto rounded-[28px] bg-[#110e19] p-0 shadow-2xl shadow-violet-950/60 ring-white/10 duration-300 sm:max-w-[26rem]"
+        overlayProps={{ className: "new-year-backdrop", children: <Fireworks fullScreen active={open} delay={FLIP_MS - 500} /> }}
+        className="new-year-card max-h-[calc(100dvh-2rem)] grid-cols-[minmax(0,1fr)] max-w-[min(26rem,calc(100%-2rem))] gap-0 overflow-x-hidden overflow-y-auto rounded-[28px] bg-[#110e19] p-0 shadow-2xl shadow-violet-950/60 ring-white/10 duration-300 sm:max-w-[26rem]"
       >
         <div className="relative isolate flex flex-col items-center overflow-hidden px-6 pt-7 pb-10">
           <div aria-hidden className="new-year-sky absolute inset-0" />
-          <Fireworks delay={FLIP_MS + 250} />
+          <Fireworks active={open} delay={FLIP_MS + 250} />
           <Image src="/brand/logo-white.png" alt="CSAPSUITE" width={194} height={59} className="relative h-5 w-auto" />
           <YearTiles year={year} />
         </div>
