@@ -43,13 +43,16 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  overlay,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  /** Decoration drawn on the backdrop, behind the dialog. */
+  overlay?: React.ReactNode
 }) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay>{overlay}</DialogOverlay>
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
